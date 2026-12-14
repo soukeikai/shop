@@ -218,6 +218,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════
 // 蒼渓会 社内販売
@@ -228,6 +229,10 @@
 //  データは、お弁当アプリと同じ Firebase の shop/ に置く（お弁当アプリから引っ越し不要）
 // ════════════════════════════════════════════════════════════
 const FB_DB_URL = 'https://bento-order-2f1f9-default-rtdb.asia-southeast1.firebasedatabase.app';
+// Firebase の「ウェブアプリの設定」にある値（秘密の鍵ではなく、どのプロジェクトかを示す名札）。
+// Firebase で Googleログインを有効にしたら入れる。空のあいだは今までどおり（ログインなしで読み書き）
+const FB_WEB_KEY = 'AIzaSyAKoVRLrtCRmEc7BFF_NCOzOhsARmsp8IY';
+const FB_AUTH_DOMAIN = 'bento-order-2f1f9.firebaseapp.com';
 // 画面を出し分ける所属（Googleアカウント一覧の「所属」と同じ書き方にする）
 const SAVA_DEPTS = ['サヴァ'];
 const KALE_DEPTS = ['ケール'];
@@ -298,7 +303,31 @@ function boot() {
   $('me').textContent = user ? `👋 ${user.name}（${dept || '所属なし'}）` : '🧪 試しモード';
   // 名前と所属は、ログインした人から最初に入れておく（変えることもできる）
   if (user) { F.surname = (user.name || '').split(/[\s　]/)[0]; if (FACS.includes(dept)) F.fac = dept; }
-  firebase.initializeApp({ databaseURL: FB_DB_URL });
+  firebase.initializeApp(FB_WEB_KEY ? { apiKey: FB_WEB_KEY, authDomain: FB_AUTH_DOMAIN, databaseURL: FB_DB_URL } : { databaseURL: FB_DB_URL });
+  fbSignIn().then(listen).catch(e => {
+    console.warn(e);
+    $('loading').innerHTML = '<span class="big">🙇</span>データの置き場所に入れませんでした。<br>ページを読み直すか、ログインし直してください。';
+  });
+}
+// 名簿確認でもらった Google の証明書を Firebase にも渡す（ログインは1回のまま）。
+// Firebase 側に Googleログインの設定が済むまで（FB_WEB_KEY が空のあいだ）は何もしない
+function fbSignIn() {
+  if (!FB_WEB_KEY || !user) return Promise.resolve();
+  const auth = firebase.auth();
+  return new Promise(r => { const off = auth.onAuthStateChanged(u => { off(); r(u); }); }).then(cur => {
+    const tok = SoukeikaiGate.credential();
+    const gid = tok ? googleId(tok) : '';
+    const fid = cur?.providerData?.find(p => p.providerId === 'google.com')?.uid || '';
+    if (cur && (!gid || fid === gid)) return;              // もう同じ人で入っている
+    if (!tok) { SoukeikaiGate.logout(); return new Promise(() => {}); }   // 証明書の期限切れ → ログインし直してもらう
+    return auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
+  });
+}
+// 証明書の中の Google のID（sub）。同じ端末で別の人が使ったときに入れ替えるため
+function googleId(tok) {
+  try { return JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch (_) { return ''; }
+}
+function listen() {
   dbRef('settings/gas_url').on('value', s => gasUrl = s.val() || '');
   dbRef('shop').on('value', s => {
     S = s.val() || {};
