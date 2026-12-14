@@ -313,9 +313,11 @@ function liveKinds() {
 }
 
 // Slack（お弁当アプリと同じ GAS を使う。channel 'zatsudan' ＝ #a0-02-ザッソウ）
+let shopGas = '';
 function notifySlack(text, channel) {
-  if (!gasUrl) return;
-  fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  const url = shopGas || gasUrl;
+  if (!url) return;
+  fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(channel ? { text, channel } : { text }) }).catch(() => {});
 }
 const appUrl = () => location.href.split('#')[0].split('?')[0];
@@ -363,6 +365,8 @@ function googleId(tok) {
   try { return JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch (_) { return ''; }
 }
 function listen() {
+  // 社内販売専用の Slack 中継があればそれを、なければお弁当の中継を使う
+  dbRef('settings/shop_gas_url').on('value', s => { shopGas = s.val() || ''; });
   dbRef('settings/gas_url').on('value', s => gasUrl = s.val() || '');
   dbRef('shop').on('value', s => {
     S = s.val() || {};
@@ -538,7 +542,7 @@ async function submitOrder() {
     await dbRef('shop/orders').push(o);
     res.push(o);
     // 申し込みが来たことを知らせる（名前は流さない）
-    notifySlack(`${seller === 'kale' ? '🥬 ケールの野菜' : '🍕 サヴァ'}に申し込みがありました！（${ls.map(l => `${l.name}×${l.qty}`).join('、')}）\n👉 ${appUrl()}#${seller}`, seller === 'kale' ? 'zatsudan' : undefined);
+    notifySlack(`${seller === 'kale' ? '🥬 ケールの野菜' : '🍕 サヴァ'}に申し込みがありました！（${ls.map(l => `${l.name}×${l.qty}`).join('、')}）\n👉 ${appUrl()}#${seller}`, 'shuro');   // 申し込みの通知は #b5-03-就労_連絡勤怠（ケール・サヴァ共通）
   }
   if (lines.some(l => l.kind === 'outlet')) checkSoldOut('outlet');
   if (lines.some(l => l.kind === 'kale')) checkSoldOut('kale');
