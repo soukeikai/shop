@@ -58,6 +58,9 @@
   /* ── ヒーロー ── */
   .hello { position: relative; overflow: hidden; border-radius: 20px; padding: 40px 34px; margin-bottom: 34px; background: linear-gradient(120deg, #efe6d8 0%, #f6efe6 55%, #e9eee4 100%); display: flex; align-items: center; gap: 24px; }
   .hello .big { font-size: 76px; line-height: 1; filter: drop-shadow(0 10px 14px rgba(0,0,0,.12)); order: 2; margin-left: auto; }
+  .hello .big.trio { font-size: 46px; display: grid; grid-template-columns: auto auto; gap: 2px 6px; justify-items: center; }
+  .hello .big.trio i { font-style: normal; }
+  .hello .big.trio i:first-child { grid-column: 1 / 3; font-size: 58px; }
   .hello .ttl { font-family: 'Cormorant Garamond', serif; font-size: 13px; letter-spacing: .3em; color: var(--muted); }
   .hello .msg { font-size: 22px; font-weight: 700; margin: 6px 0 4px; letter-spacing: .06em; line-height: 1.5; }
   .hello .s { font-size: 13px; color: var(--muted); }
@@ -67,7 +70,14 @@
   .bdg.leaf { background: var(--leaf); color: #fff; }
 
   /* ── 売り場 ── */
-  .zone { margin-bottom: 44px; }
+  .cats { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 28px; padding-bottom: 4px; }
+  .cat { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--line, #e5ded3); background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink, #222); cursor: pointer; }
+  .cat span { font-size: 11px; font-weight: 700; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.07); }
+  .cat.on { background: var(--ink, #222); border-color: var(--ink, #222); color: #fff; }
+  .cat.on span { background: rgba(255,255,255,.22); }
+  .zone { margin-bottom: 44px; padding-left: 16px; border-left: 4px solid var(--zc, #ccc); }
+  .z-shawari { --zc: #d9a441; } .z-outlet { --zc: var(--accent, #c4673f); } .z-kale { --zc: var(--leaf, #4f7a52); }
+  .pick { min-width: 110px; }
   .zone-h { display: flex; align-items: baseline; gap: 12px; font-size: 20px; font-weight: 700; letter-spacing: .08em; margin-bottom: 4px; }
   .zone-h .en { font-family: 'Cormorant Garamond', serif; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .25em; text-transform: uppercase; }
   .zone-note { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
@@ -268,7 +278,32 @@ const sellerOf = it => kindOf(it) === 'kale' ? 'kale' : 'sava';
 const maxOf = it => limited(it) ? (it.stock || 0) : MADE_MAX;
 const items = () => Object.entries(S.items || {}).sort((a,b) => (a[1].order||0) - (b[1].order||0));
 const orders = () => Object.entries(S.orders || {}).sort((a,b) => (b[1].createdAt||'').localeCompare(a[1].createdAt||''));
-const presets = () => { const p = S.presets; return Array.isArray(p) ? p.filter(Boolean) : (p ? Object.values(p) : DEFAULT_PRESETS); };
+// 候補は売り場ごと（社割＝shawariPresets、アウトレット＝presets）
+const PRESET_KEY = { shawari: 'shawariPresets', outlet: 'presets' };
+const presets = (kind = 'outlet') => { const p = S[PRESET_KEY[kind]]; return Array.isArray(p) ? p.filter(Boolean) : (p ? Object.values(p) : DEFAULT_PRESETS); };
+// 量と値段は、よく使うものから選ぶ（ほかは「自由に入力」）。社割・アウトレット・ケール共通
+const UNITS  = ['1枚', '1/4枚', '1袋', '1個'];
+const PRICES = [200, 250, 800, 1000];
+function pickSel(id, key, val) {
+  const opts = key === 'unit' ? UNITS : PRICES;
+  const v = key === 'unit' ? (val || '') : (val || 0);
+  const has = !v || opts.includes(v);
+  const lab = o => key === 'unit' ? o : yen(o);
+  return `<select class="inp pick" onchange="pickSet('${id}','${key}',this)">
+    <option value="" ${!v ? 'selected' : ''}>${key === 'unit' ? '選ぶ' : '値段を選ぶ'}</option>
+    ${opts.map(o => `<option value="${o}" ${o === v ? 'selected' : ''}>${lab(o)}</option>`).join('')}
+    ${has ? '' : `<option value="${esc(v)}" selected>${esc(lab(v))}</option>`}
+    <option value="__free">✏️ 自由に入力…</option></select>`;
+}
+function pickSet(id, key, sel) {
+  let v = sel.value;
+  if (v === '__free') {
+    const cur = S.items?.[id]?.[key];
+    v = prompt(key === 'unit' ? '量（例：2枚セット、300g）' : '値段（円・数字だけ）', cur || '');
+    if (v === null) { render(); return; }
+  }
+  updItem(id, key, v);
+}
 function liveKinds() {
   const it = items().map(([,x]) => x).filter(x => x.price > 0);
   return ['kale','outlet','shawari'].filter(k =>
@@ -359,7 +394,8 @@ function render() {
 }
 
 // ════════ 🛍 買う ════════
-let cart = {}, F = { surname: '', fac: '', pickup: '', when: '', date: '' }, done = null;
+let cat = 'all';
+let cart = {}, F ={ surname: '', fac: '', pickup: '', when: '', date: '' }, done = null;
 function renderBuy() {
   const kinds = liveKinds();
   const list = items().filter(([,it]) => it.price > 0 && kinds.includes(kindOf(it)));
@@ -376,7 +412,7 @@ function renderBuy() {
     return;
   }
   const hot = kinds.filter(k => k !== 'shawari');
-  hello.innerHTML = `<div class="hello"><span class="big">${hot.includes('kale') ? '🥬' : hot.includes('outlet') ? '🏷' : '🍕'}</span><div>
+  hello.innerHTML = `<div class="hello"><span class="big trio"><i>🍕</i><i>🥜</i><i>🥬</i></span><div>
     <div class="ttl">WELCOME</div>
     <div class="msg">${user ? `${esc(F.surname)}さん、` : ''}いらっしゃいませ</div>
     <div class="s">サヴァのピザ・ナッツと、ケールの畑の野菜を、職員のみなさんへ。</div><div class="badges">
@@ -388,7 +424,14 @@ function renderBuy() {
     form.innerHTML = ''; return;
   }
   Object.keys(cart).forEach(id => { const it = S.items?.[id]; const m = !it || !kinds.includes(kindOf(it)) ? 0 : maxOf(it); if (cart[id] > m) cart[id] = m; if (!cart[id]) delete cart[id]; });
-  box.innerHTML = kinds.map(k => {
+  // 売り場の切り替え（いま開いている売り場だけ出す。「すべて」は全部を売り場ごとに並べる）
+  const shown = kinds.filter(k => list.some(([,it]) => kindOf(it) === k));
+  if (cat !== 'all' && !shown.includes(cat)) cat = 'all';
+  const CAT = { shawari: '🍕 サヴァの社割', outlet: '🏷 サヴァのアウトレット', kale: '🥬 ケールの野菜' };
+  const catBar = shown.length > 1 ? `<div class="cats">${['all', ...shown].map(k => {
+      const n = k === 'all' ? list.length : list.filter(([,it]) => kindOf(it) === k).length;
+      return `<button class="cat c-${k} ${cat === k ? 'on' : ''}" onclick="cat='${k}';renderBuy()">${k === 'all' ? 'すべて' : CAT[k]}<span>${n}</span></button>`; }).join('')}</div>` : '';
+  box.innerHTML = catBar + shown.filter(k => cat === 'all' || cat === k).map(k => {
     const K = KINDS[k], its = list.filter(([,it]) => kindOf(it) === k);
     const EN = { kale: 'Farm Vegetables', outlet: 'Outlet', shawari: 'Staff Price' };
     return `<div class="zone z-${k}"><div class="zone-h">${K.label}<span class="en">${EN[k]}</span></div><div class="zone-note">${K.note}</div><div class="items">${its.map(([id,it]) => {
@@ -544,7 +587,7 @@ async function cancelOrder(id) {
 }
 function updItem(id, k, v) {
   if (k === 'unit') { dbRef(`shop/items/${id}/unit`).set(String(v||'').trim()); return; }
-  const n = Math.max(0, parseInt(v) || 0);
+  const n = Math.max(0, parseInt(String(v ?? '').replace(/[^\d]/g, '')) || 0);
   if (k === 'stock') dbRef(`shop/items/${id}/stock`).transaction(() => n);
   else dbRef(`shop/items/${id}/${k}`).set(n);
 }
@@ -564,7 +607,9 @@ function renderSava() {
   const outlet = sav.filter(([,it]) => kindOf(it) === 'outlet'), shawari = sav.filter(([,it]) => kindOf(it) === 'shawari');
   const os = orders().filter(([,o]) => o.seller !== 'kale'), sold = soldMap(os);
   const ready = outlet.filter(([,it]) => it.price > 0 && it.stock > 0).length;
-  const chipsFor = kind => `<div class="chips">${presets().map((n,i) => `<span class="pre"><button onclick="addPreset(${i},'${kind}')">＋ ${esc(n)}</button>${preEdit && kind === 'outlet' ? `<button class="del" onclick="delPreset(${i})">✕</button>` : ''}</span>`).join('')}</div>`;
+  const chipsFor = kind => `<div class="chips">${presets(kind).map((n,i) => `<span class="pre"><button onclick="addPreset(${i},'${kind}')">＋ ${esc(n)}</button>${preEdit === kind ? `<button class="del" onclick="delPreset(${i},'${kind}')">✕</button>` : ''}</span>`).join('')}</div>`;
+  const editFor = kind => `<div style="margin-top:10px;">${preEdit === kind ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="pre-new-${kind}" class="inp" style="flex:1;min-width:180px;" placeholder="${kind === 'shawari' ? '新しい商品（例：かぶのピザ）' : '新しい候補（例：唐揚げ）'}" onkeydown="if(event.key==='Enter')addPresetName('${kind}')"><button class="btn btn-s" onclick="addPresetName('${kind}')">候補に足す</button><button class="btn btn-s btn-y" onclick="preEdit=false;renderSava()">編集を終える</button></div>`
+      : `<button class="btn btn-s" onclick="preEdit='${kind}';renderSava()">✏️ 候補を編集（足す・消す）</button>`}</div>`;
   $('sava').innerHTML = `
   <div class="box">
     <div class="ahead"><span class="tag" style="background:var(--sky);">🧾 申し込み</span><h2 style="margin:0;">社割・アウトレット</h2></div>
@@ -575,10 +620,11 @@ function renderSava() {
     <div class="ahead"><span class="tag" style="background:var(--mustard);">🍕 社割</span><h2 style="margin:0;">いつでも受付中</h2></div>
     <div class="guide">👉 <span>ここに並べた商品は<b>いつでも</b>みんなの画面に出ます。在庫はなく、<b>注文を受けてから用意</b>します。値段を0にすると出なくなります。</span></div>
     ${chipsFor('shawari')}
+    ${editFor('shawari')}
     <div class="scroll" style="margin-top:12px;"><table class="tbl"><thead><tr><th>種類</th><th>量（1つあたり）</th><th>社割の値段</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
       ${shawari.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
-        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1枚" onchange="updItem('${id}','unit',this.value)"></td>
-        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td>${pickSel(id,'unit',it.unit)}</td>
+        <td>${pickSel(id,'price',it.price)}</td>
         <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">まだありません。上の候補を押して並べてね</td></tr>'}
     </tbody></table></div>
   </div>
@@ -590,33 +636,32 @@ function renderSava() {
     <div class="guide">👉 <span>${!outlet.length ? '<b>1</b> の候補から、売る商品を押してね' : !ready ? '<b>2</b> の表に、量・値段・在庫を入れてね' : !open ? '準備できたら、右上の<b>「公開してSlackでお知らせ」</b>を押してね' : '販売中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
     <div class="k-step"><span class="num">1</span>売る商品を選ぶ<small>押すと「2」の表に並ぶよ</small></div>
     ${chipsFor('outlet')}
-    <div style="margin-top:10px;">${preEdit ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="pre-new" class="inp" style="flex:1;min-width:180px;" placeholder="新しい候補（例：唐揚げ）" onkeydown="if(event.key==='Enter')addPresetName()"><button class="btn btn-s" onclick="addPresetName()">候補に足す</button><button class="btn btn-s btn-y" onclick="preEdit=false;renderSava()">編集を終える</button></div>`
-      : `<button class="btn btn-s" onclick="preEdit=true;renderSava()">✏️ 候補を編集（足す・消す）</button>`}</div>
+    ${editFor('outlet')}
     <div class="k-step"><span class="num">2</span>量・値段・在庫を入れる<small>3つとも入った商品だけ並ぶよ</small></div>
     <div class="scroll"><table class="tbl"><thead><tr><th>種類</th><th>量</th><th>値段</th><th>在庫（残り）</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
       ${outlet.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
-        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1/4サイズ" onchange="updItem('${id}','unit',this.value)"></td>
-        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td>${pickSel(id,'unit',it.unit)}</td>
+        <td>${pickSel(id,'price',it.price)}</td>
         <td><input class="inp" type="number" min="0" value="${it.stock||0}" onchange="updItem('${id}','stock',this.value)"></td>
         <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">まだありません。上の「1」で商品を押してね</td></tr>'}
     </tbody></table></div>
   </div>`;
 }
 function addPreset(i, kind) {
-  const name = presets()[i]; if (!name) return;
+  const name = presets(kind)[i]; if (!name) return;
   if (items().some(([,it]) => kindOf(it) === kind && it.name === name)) { toast('もう並んでいます','ng'); return; }
   dbRef('shop/items').push({ name, unit: '', price: 0, stock: 0, order: Date.now(), kind });
   toast(`${name} を並べたよ。${kind === 'shawari' ? '量と値段' : '量・値段・在庫'}を入れてね`);
 }
-function addPresetName() {
-  const name = ($('pre-new')?.value || '').trim(); if (!name) { toast('候補の名前を入れてね','ng'); return; }
-  const list = presets(); if (list.includes(name)) { toast('同じ名前の候補があります','ng'); return; }
-  dbRef('shop/presets').set([...list, name]); toast(`候補に「${name}」を足したよ ✓`);
+function addPresetName(kind) {
+  const name = ($('pre-new-' + kind)?.value || '').trim(); if (!name) { toast('候補の名前を入れてね','ng'); return; }
+  const list = presets(kind); if (list.includes(name)) { toast('同じ名前の候補があります','ng'); return; }
+  dbRef('shop/' + PRESET_KEY[kind]).set([...list, name]); toast(`候補に「${name}」を足したよ ✓`);
 }
-function delPreset(i) {
-  const list = presets(), name = list[i]; if (!name) return;
+function delPreset(i, kind) {
+  const list = presets(kind), name = list[i]; if (!name) return;
   if (!confirm(`候補から「${name}」を消しますか？（並んでいる商品はそのまま）`)) return;
-  dbRef('shop/presets').set(list.filter((_, j) => j !== i));
+  dbRef('shop/' + PRESET_KEY[kind]).set(list.filter((_, j) => j !== i));
 }
 function publishOutlet(again) {
   const its = items().filter(([,it]) => kindOf(it) === 'outlet' && it.price > 0 && it.stock > 0);
@@ -649,14 +694,15 @@ function renderKale() {
     <div class="k-step"><span class="num" style="background:var(--leaf-d);">1</span>とれた野菜を入れる</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <input id="k-name" class="inp" style="flex:1;min-width:140px;" placeholder="野菜（例：じゃがいも）" onkeydown="if(event.key==='Enter')addKale()">
-      <input id="k-unit" class="inp" style="width:150px;" placeholder="量（例：1袋 500g）">
+      <input id="k-unit" class="inp" style="width:150px;" placeholder="量（選ぶ・書く）" list="unit-list">
+      <datalist id="unit-list">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
       <button class="btn btn-leaf" onclick="addKale()">＋ 並べる</button>
     </div>
     <div class="k-step"><span class="num" style="background:var(--leaf-d);">2</span>値段と数を入れる<small>どちらも入った野菜だけ並ぶよ</small></div>
     <div class="scroll"><table class="tbl"><thead><tr><th>野菜</th><th>量</th><th>値段</th><th>数（残り）</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
       ${its.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
-        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1袋" onchange="updItem('${id}','unit',this.value)"></td>
-        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td>${pickSel(id,'unit',it.unit)}</td>
+        <td>${pickSel(id,'price',it.price)}</td>
         <td><input class="inp" type="number" min="0" value="${it.stock||0}" onchange="updItem('${id}','stock',this.value)"></td>
         <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">まだありません。上の「1」で野菜を入れてね</td></tr>'}
     </tbody></table></div>
