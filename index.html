@@ -89,10 +89,10 @@
   .z-outlet .it-img { background: linear-gradient(160deg, #f8e8e0, #f1d9cd); }
   .z-shawari .it-img { background: linear-gradient(160deg, #f4ece0, #ebdfcc); }
   .it-img .ribbon { position: absolute; top: 10px; left: 10px; }
-  .it-img .lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 44px 16px 18px; text-align: center; }
+  .it-img .lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 46px 14px 16px; text-align: center; }
   .it-img .lbl-en { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: .04em; }
   .it-img .lbl-t { font-size: 10px; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; opacity: .75; padding-top: 10px; border-top: 1px solid currentColor; }
-  .it-img .ribbon { z-index: 1; }
+  .it-img > .ribbon { position: absolute !important; top: 8px !important; left: 8px !important; right: auto !important; bottom: auto !important; transform: none !important; z-index: 2; line-height: 1; font-size: 10px; display: flex; }
   .item.picked .it-img { box-shadow: inset 0 0 0 2px var(--ink); }
   .item.out { opacity: .45; }
   .it-nm { font-weight: 700; font-size: 14px; line-height: 1.5; margin-top: 6px; }
@@ -159,6 +159,15 @@
   .scroll { overflow-x: auto; }
   .ahead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
   .ahead .r { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .box-sh { border-left: 6px solid #d9a441; }
+  .box-out { border-left: 6px solid var(--accent); }
+  .tag.tag-sh, .tag.tag-out { font-size: 14px; padding: 6px 14px; color: #fff !important; }
+  .tag.tag-sh { background: #c9922f !important; }
+  .tag.tag-out { background: var(--accent) !important; }
+  .h-sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; letter-spacing: .02em; }
+  .td-lines { min-width: 260px; }
+  .td-lines .ln { display: inline-block; white-space: nowrap; background: var(--sand); border-radius: 8px; padding: 3px 8px; margin: 2px 4px 2px 0; font-size: 13px; }
+  .td-lines .ln b { margin-left: 2px; }
   .tag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 4px 12px; letter-spacing: .08em; background: var(--sand) !important; color: var(--ink) !important; }
   .guide { background: #fbf6ee; border-radius: 10px; padding: 12px 16px; font-size: 13px; margin: 8px 0 16px; display: flex; gap: 8px; line-height: 1.7; }
   .k-step { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; margin: 26px 0 12px; flex-wrap: wrap; letter-spacing: .06em; }
@@ -187,6 +196,7 @@
   @media (max-width: 560px) {
     .items { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
     .it-img { font-size: 48px; }
+    .it-img .lbl-en { font-size: 22px; }
     .hello { padding: 28px 22px; } .hello .big { font-size: 54px; } .hello .msg { font-size: 18px; }
     .qty button { width: 28px; height: 28px; }
     .it-row { flex-wrap: wrap; }
@@ -446,7 +456,7 @@ function renderBuy() {
       const q = cart[id] || 0, m = maxOf(it), lim = limited(it);
       const st = !lim ? '<span class="it-st made">受付中</span>' : m <= 0 ? '<span class="it-st">売り切れ</span>' : m <= 3 ? `<span class="it-st low">のこり${m}</span>` : `<span class="it-st">のこり${m}</span>`;
       return `<div class="item ${lim && m<=0 ? 'out' : ''} ${q ? 'picked' : ''}">
-        <div class="it-img"><span class="ribbon">${st}</span>${itemIcon(it)}</div>
+        <div class="it-img"><span class="ribbon" style="position:absolute;top:10px;left:10px;font-size:10px;line-height:1;display:flex;z-index:2;">${st}</span>${itemIcon(it)}</div>
         <div class="it-nm">${esc(it.name)}${it.unit ? `<div class="it-unit">${esc(it.unit)}</div>` : ''}</div>
         <div class="it-row"><span class="it-pr">${(it.price||0).toLocaleString()}<small>円</small></span>
           <span class="qty"><button onclick="adj('${id}',-1)" ${q ? '' : 'disabled'}>−</button><b>${q}</b><button class="plus" onclick="adj('${id}',1)" ${q < m ? '' : 'disabled'}>＋</button></span></div>
@@ -621,9 +631,9 @@ function ordersBlock(os) {
 // ════════ 申し込みの表（サヴァ・ケール共通） ════════
 function ordersTable(list, empty = '申し込みはまだありません') {
   return `<div class="scroll"><table class="tbl"><thead><tr><th>日時</th><th>名前</th><th>内容</th><th>合計</th><th>受け取り・いつ</th><th>渡した</th><th>お金</th><th></th></tr></thead><tbody>${list.map(([id,o]) => `<tr class="${o.cancelled ? 'cx' : ''}">
-    <td style="white-space:nowrap;">${fmtT(o.createdAt)}</td>
+    <td style="white-space:nowrap;line-height:1.4;">${fmtT(o.createdAt).replace(' ', '<br><span style="font-size:11px;color:var(--muted);">')}</span></td>
     <td style="white-space:nowrap;font-weight:700;">${esc(o.surname)}<div style="font-size:11px;color:var(--muted);font-weight:500;">${esc(o.fac)}</div></td>
-    <td>${(o.lines||[]).map(l => `${l.made ? '🍕' : l.kind === 'kale' ? '🥬' : '🏷'} ${esc(l.name)}×${l.qty}${l.made ? ' <span class="it-st made">要用意</span>' : ''}`).join('<br>')}</td>
+    <td class="td-lines">${(o.lines||[]).map(l => `<span class="ln">${l.made ? '🍕' : l.kind === 'kale' ? '🥬' : '🏷'} ${esc(l.name.replace(/のピザ|（[^）]*(枚|袋|個|g)）/g, ''))}<b>×${l.qty}</b>${l.made ? ' <span class="it-st made">要用意</span>' : ''}</span>`).join('')}</td>
     <td style="white-space:nowrap;font-weight:900;">${yen(o.total)}</td>
     <td style="white-space:nowrap;">${esc(PICKUP[o.pickup]||'')}<div style="font-size:11px;color:var(--muted);">${esc(o.whenText||'')}</div>${o.memo ? `<div style="font-size:11px;color:var(--ink);margin-top:2px;">💬 ${esc(o.memo)}</div>` : ''}</td>
     <td><input type="checkbox" ${o.handed ? 'checked' : ''} ${o.cancelled ? 'disabled' : ''} onchange="mark('${id}','handed',this.checked)"></td>
@@ -676,8 +686,8 @@ function renderSava() {
     ${ordersBlock(os)}
   </div>
 
-  <div class="box">
-    <div class="ahead"><span class="tag" style="background:#d9a441;">🍕 社割</span><h2 style="margin:0;">いつでも受付中</h2></div>
+  <div class="box box-sh">
+    <div class="ahead"><span class="tag tag-sh">🍕 社割</span><h2 style="margin:0;">社割（ピザ・ナッツ）<span class="h-sub">ふつうの商品をいつでも・注文を受けてから用意</span></h2></div>
     <div class="guide">👉 <span>ここに並べた商品は<b>いつでも</b>みんなの画面に出ます。在庫はなく、<b>注文を受けてから用意</b>します。値段を0にすると出なくなります。</span></div>
     ${chipsFor('shawari')}
     ${editFor('shawari')}
@@ -689,8 +699,8 @@ function renderSava() {
     </tbody></table></div>
   </div>
 
-  <div class="box">
-    <div class="ahead"><span class="tag" style="background:var(--accent);">🏷 アウトレット</span><h2 style="margin:0;">${open ? '販売中！' : S.status?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
+  <div class="box box-out">
+    <div class="ahead"><span class="tag tag-out">🏷 アウトレット</span><h2 style="margin:0;">アウトレット（ワケあり品）<span class="h-sub">${open ? '販売中！' : S.status?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}・なくなり次第おしまい</span></h2>
       <span class="r">${open ? `<button class="btn btn-s" onclick="closeOutlet()">販売を終える</button><button class="btn btn-s btn-y" onclick="publishOutlet(true)">📣 もう一度お知らせ</button>`
         : `<button class="btn btn-s" style="background:var(--accent);color:#fff;" onclick="publishOutlet()" ${ready ? '' : 'disabled'}>📣 公開してSlackでお知らせ</button>`}</span></div>
     <div class="guide">👉 <span>${!outlet.length ? '<b>1</b> の候補から、売る商品を押してね' : !ready ? '<b>2</b> の表に、量・値段・在庫を入れてね' : !open ? '準備できたら、右上の<b>「公開してSlackでお知らせ」</b>を押してね' : '販売中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
