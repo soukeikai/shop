@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!-- 法人の名簿確認の部品（いちばん上に置く。async/defer はつけない） -->
+<script src="https://soukeikai.github.io/portal/gate.js" data-app="社内販売"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蒼渓会 社内販売</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1d1c1a;
+    --muted: #8a857d;
+    --soft: #b9b3a9;
+    --bg: #faf8f4;
+    --paper: #ffffff;
+    --line: #e8e3da;
+    --accent: #b5532f;     /* テラコッタ */
+    --accent-d: #923f20;
+    --leaf: #3f6a45;       /* 深い緑 */
+    --leaf-l: #e9f0e6;
+    --sand: #f1ebe0;
+    --rose: #f6e6df;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; letter-spacing: .02em; }
+  button, input, select, textarea { font-family: inherit; letter-spacing: inherit; }
+
+  /* ── ヘッダー ── */
+  .notice { background: var(--ink); color: #fff; text-align: center; font-size: 12px; padding: 7px 10px; letter-spacing: .08em; }
+  header { position: sticky; top: 0; z-index: 20; background: rgba(250,248,244,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .hd { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 14px 20px 6px; }
+  .logo { display: flex; flex-direction: column; line-height: 1.1; }
+  .logo .en { font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-size: 26px; font-weight: 600; letter-spacing: .14em; }
+  .logo .ja { font-size: 10px; color: var(--muted); letter-spacing: .3em; margin-top: 3px; }
+  .logo .em { display: none; }
+  .me { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .me::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--sand); display: inline-block; }
+  .tabs { max-width: 1040px; margin: 0 auto; display: flex; gap: 26px; padding: 6px 20px 0; overflow-x: auto; }
+  .tab { border: none; background: none; padding: 10px 0 12px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; letter-spacing: .08em; }
+  .tab:hover { color: var(--ink); }
+  .tab.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+  .tab.kale.on { border-bottom-color: var(--leaf); color: var(--leaf); }
+  .tab .n { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 26px 20px 120px; }
+  .view { display: none; }
+  .view.on { display: block; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── 箱・見出し ── */
+  .box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; margin-bottom: 22px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 4px; letter-spacing: .06em; }
+  .sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+
+  /* ── ヒーロー ── */
+  .hello { position: relative; overflow: hidden; border-radius: 20px; padding: 40px 34px; margin-bottom: 34px; background: linear-gradient(120deg, #efe6d8 0%, #f6efe6 55%, #e9eee4 100%); display: flex; align-items: center; gap: 24px; }
+  .hello .big { font-size: 76px; line-height: 1; filter: drop-shadow(0 10px 14px rgba(0,0,0,.12)); order: 2; margin-left: auto; }
+  .hello .ttl { font-family: 'Cormorant Garamond', serif; font-size: 13px; letter-spacing: .3em; color: var(--muted); }
+  .hello .msg { font-size: 22px; font-weight: 700; margin: 6px 0 4px; letter-spacing: .06em; line-height: 1.5; }
+  .hello .s { font-size: 13px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .bdg { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 4px 12px; background: rgba(255,255,255,.75); letter-spacing: .06em; }
+  .bdg.hot { background: var(--accent); color: #fff; }
+  .bdg.leaf { background: var(--leaf); color: #fff; }
+
+  /* ── 売り場 ── */
+  .zone { margin-bottom: 44px; }
+  .zone-h { display: flex; align-items: baseline; gap: 12px; font-size: 20px; font-weight: 700; letter-spacing: .08em; margin-bottom: 4px; }
+  .zone-h .en { font-family: 'Cormorant Garamond', serif; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .25em; text-transform: uppercase; }
+  .zone-note { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 18px; }
+  .item { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .it-img { aspect-ratio: 1 / 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 64px; background: var(--sand); transition: transform .35s ease; overflow: hidden; position: relative; }
+  .item:hover .it-img { transform: scale(1.02); }
+  .z-kale .it-img { background: linear-gradient(160deg, #e6efe0, #d7e5cf); }
+  .z-outlet .it-img { background: linear-gradient(160deg, #f8e8e0, #f1d9cd); }
+  .z-shawari .it-img { background: linear-gradient(160deg, #f4ece0, #ebdfcc); }
+  .it-img .ribbon { position: absolute; top: 10px; left: 10px; }
+  .item.picked .it-img { box-shadow: inset 0 0 0 2px var(--ink); }
+  .item.out { opacity: .45; }
+  .it-nm { font-weight: 700; font-size: 14px; line-height: 1.5; margin-top: 6px; }
+  .it-unit { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .it-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .it-pr { font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+  .it-pr small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+  .it-st { font-size: 10px; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: rgba(255,255,255,.9); letter-spacing: .06em; }
+  .it-st.made { background: rgba(255,255,255,.9); color: var(--muted); }
+  .it-st.low { background: var(--accent); color: #fff; }
+  .qty { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 2px; }
+  .qty button { width: 32px; height: 32px; border-radius: 50%; border: none; background: none; font-size: 16px; cursor: pointer; color: var(--ink); line-height: 1; }
+  .qty button.plus { background: var(--ink); color: #fff; }
+  .qty button:hover:not(:disabled) { background: var(--sand); color: var(--ink); }
+  .qty button:disabled { opacity: .25; cursor: default; }
+  .qty b { min-width: 22px; text-align: center; font-size: 14px; }
+
+  /* ── カート（下に固定） ── */
+  .cartbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(140%); z-index: 30; display: flex; align-items: center; gap: 16px; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 10px 10px 22px; box-shadow: 0 14px 34px rgba(0,0,0,.22); transition: transform .35s cubic-bezier(.2,.9,.3,1.2); width: min(520px, calc(100vw - 28px)); }
+  .cartbar.show { transform: translateX(-50%) translateY(0); }
+  .cartbar .c { font-size: 13px; }
+  .cartbar .c b { font-size: 16px; margin-left: 6px; }
+  .cartbar button { margin-left: auto; border: none; background: #fff; color: var(--ink); border-radius: 999px; padding: 11px 20px; font-size: 13px; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
+
+  /* ── 申し込みフォーム ── */
+  .checkout-h { font-family: 'Cormorant Garamond', serif; font-size: 13px; letter-spacing: .3em; color: var(--muted); margin-bottom: 2px; }
+  .step { border-radius: 12px; padding: 6px 14px 14px; margin: 0 -14px 4px; transition: background .25s, opacity .25s; }
+  .step.now { background: #fbf6ee; }
+  .step.later { opacity: .4; }
+  .step-t { font-size: 14px; font-weight: 700; margin: 12px 0 10px; display: flex; align-items: center; gap: 10px; letter-spacing: .06em; }
+  .num { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .step.now .num { background: var(--ink); color: #fff; }
+  .bub { display: inline-block; margin-top: 10px; font-size: 12px; color: var(--accent-d); font-weight: 700; padding: 0; animation: fade .3s ease; letter-spacing: .04em; }
+  .bub b { color: var(--accent-d); }
+  .inp { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font-size: 15px; background: #fff; min-height: 46px; color: var(--ink); }
+  .inp:focus { outline: none; border-color: var(--ink); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); border-radius: 10px; padding: 11px 18px; background: #fff; font-size: 13px; cursor: pointer; color: var(--ink); transition: .15s; }
+  .chip:hover { border-color: var(--ink); }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .total { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 14px; padding: 16px 0 0; border-top: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+  .total b { font-size: 24px; letter-spacing: .04em; }
+  .btn { border: 1px solid var(--line); border-radius: 10px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; background: #fff; color: var(--ink); letter-spacing: .06em; transition: .15s; }
+  .btn:hover:not(:disabled) { border-color: var(--ink); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn-go { background: var(--ink); color: #fff; border-color: var(--ink); width: 100%; font-size: 15px; padding: 17px; border-radius: 12px; letter-spacing: .14em; }
+  .btn-go:hover:not(:disabled) { background: #000; }
+  .btn-leaf { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+  .btn-y { background: var(--sand); border-color: var(--sand); }
+  .btn-s { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+  .miss { font-size: 12px; color: var(--accent-d); text-align: center; margin-top: 10px; }
+  .fine { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  .empty { text-align: center; padding: 40px 10px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .empty .big { font-size: 44px; display: block; margin-bottom: 10px; opacity: .8; }
+
+  /* ── 管理の表 ── */
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; font-size: 11px; font-weight: 500; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; letter-spacing: .08em; }
+  .tbl td { padding: 10px 8px; border-bottom: 1px solid #f1ede6; vertical-align: middle; }
+  .tbl tr.cx td { opacity: .4; text-decoration: line-through; }
+  .tbl .inp { min-height: 36px; padding: 6px 10px; font-size: 13px; width: 96px; }
+  .tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+  .scroll { overflow-x: auto; }
+  .ahead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ahead .r { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 4px 12px; letter-spacing: .08em; background: var(--sand) !important; color: var(--ink) !important; }
+  .guide { background: #fbf6ee; border-radius: 10px; padding: 12px 16px; font-size: 13px; margin: 8px 0 16px; display: flex; gap: 8px; line-height: 1.7; }
+  .k-step { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; margin: 26px 0 12px; flex-wrap: wrap; letter-spacing: .06em; }
+  .k-step small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .k-step .num { background: none !important; color: var(--ink); }
+  .pre { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; }
+  .pre button { border: none; background: none; padding: 7px 13px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .pre button:hover { background: var(--sand); }
+  .pre .del { border-left: 1px solid var(--line); color: var(--accent); }
+  .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .sum div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+  .sum b { display: block; font-size: 18px; color: var(--ink); margin-top: 2px; letter-spacing: .02em; }
+
+  /* ── 自分の申し込み ── */
+  .mine { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; font-size: 14px; line-height: 1.7; }
+  .mine .st { float: right; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 10px; letter-spacing: .06em; }
+  .st.wait { background: var(--sand); } .st.done { background: var(--leaf); color: #fff; } .st.cx { background: #eee; color: var(--muted); }
+
+  #toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%) translateY(-140%); background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 999px; font-size: 13px; z-index: 99; transition: transform .3s; max-width: 92vw; letter-spacing: .04em; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.ng { background: var(--accent-d); }
+  #loading { text-align: center; padding: 90px 0; color: var(--muted); font-size: 13px; letter-spacing: .2em; }
+  #loading .big { display: block; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: var(--ink); letter-spacing: .2em; margin-bottom: 8px; }
+  .confetti { position: fixed; top: -20px; font-size: 20px; z-index: 98; pointer-events: none; animation: fall 1.8s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+  @media (max-width: 560px) {
+    .items { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+    .it-img { font-size: 48px; }
+    .hello { padding: 28px 22px; } .hello .big { font-size: 54px; } .hello .msg { font-size: 18px; }
+    .qty button { width: 28px; height: 28px; }
+    .it-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="notice">お支払いは現金で、受け取るときに ｜ 社割はいつでも受付中</div>
+<header>
+  <div class="hd">
+    <div class="logo"><span class="en">SOUKEI MARKET</span><span class="ja">蒼渓会 社内販売</span></div>
+    <span class="me" id="me" style="display:none;"></span>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-v="buy" onclick="go('buy')">ショップ</button>
+    <button class="tab" data-v="mine" onclick="go('mine')">わたしの申し込み</button>
+    <button class="tab" data-v="sava" onclick="go('sava')" style="display:none;">🍕 サヴァ</button>
+    <button class="tab kale" data-v="kale" onclick="go('kale')" style="display:none;">🥬 ケール</button>
+  </div>
+</header>
+
+<main>
+  <div id="loading"><span class="big">SOUKEI MARKET</span>よみこみ中…</div>
+
+  <!-- 買う -->
+  <section class="view" id="v-buy">
+    <div id="buy-hello"></div>
+    <div id="buy-items"></div>
+    <div id="buy-form"></div>
+  </section>
+
+  <!-- 自分の申し込み -->
+  <section class="view" id="v-mine"><div class="box" id="mine"></div></section>
+
+  <!-- サヴァ（社割・アウトレット） -->
+  <section class="view" id="v-sava"><div id="sava"></div></section>
+
+  <!-- ケール（野菜） -->
+  <section class="view" id="v-kale"><div id="kale"></div></section>
+</main>
+<div class="cartbar" id="cartbar"><span class="c" id="cart-c"></span><button onclick="document.getElementById('buy-form').scrollIntoView({behavior:'smooth'})">申し込みへ進む →</button></div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+// 蒼渓会 社内販売
+//  ・🍕 社割（ピザ・ナッツ）：いつでも受付。注文を受けてから用意（在庫なし）
+//  ・🏷 アウトレット：サヴァが公開したときだけ。在庫あり・売り切れたら自動で終わる
+//  ・🥬 ケールの野菜：ケールが出したときだけ。在庫あり・売り切れたら自動で終わる
+//  お金はすべて現金。サヴァ／ケールが、買う人と直接やりとりする
+//  データは、お弁当アプリと同じ Firebase の shop/ に置く（お弁当アプリから引っ越し不要）
+// ════════════════════════════════════════════════════════════
+const FB_DB_URL = 'https://bento-order-2f1f9-default-rtdb.asia-southeast1.firebasedatabase.app';
+// 画面を出し分ける所属（Googleアカウント一覧の「所属」と同じ書き方にする）
+const SAVA_DEPTS = ['サヴァ'];
+const KALE_DEPTS = ['ケール'];
+const FACS = ['ケール','サヴァ','ラヴィ','ボヤージュ','ボヌール','グループホーム','カマラド','総務経理'];
+const KINDS = {
+  kale:    { icon: '🥬', label: 'ケールの野菜',     seller: 'ケール', note: 'ケールの畑から、とれたて！なくなり次第おしまい' },
+  outlet:  { icon: '🏷', label: 'アウトレット',     seller: 'サヴァ', note: 'ちょっとワケありでおトク！なくなり次第おしまい' },
+  shawari: { icon: '🍕', label: '社割（ピザ・ナッツ）', seller: 'サヴァ', note: 'いつでも申し込めます。注文を受けてから用意します' },
+};
+const PICKUP = { pickup: '取りに行く', delivery: '届けてほしい' };
+const WHEN   = { any: 'いつでもいい', asap: 'なるはやで', date: '日にちを決める' };
+const MADE_MAX = 20;   // 社割は1回の申し込みでこの数まで
+const DEFAULT_PRESETS = ['ビーツのピザ','リンゴのピザ','スモモのピザ','桃のピザ','シャインマスカットのピザ','燻製かぼちゃのピザ','かぼちゃのピザ','塩ナスのピザ','スパイスナスのピザ','カブのピザ','人参のピザ','黒豆とオリーブのピザ','ケールのピザ','トマトバジルのピザ','燻製ミックスナッツ（プレーン）','燻製ミックスナッツ（ソルト）','燻製ミックスナッツ（羅漢果）'];
+
+// ── 小さな道具 ──
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const yen = n => (n||0).toLocaleString() + '円';
+const pad = n => String(n).padStart(2,'0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fmtD = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth()+1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`; };
+const fmtT = iso => { const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const $ = id => document.getElementById(id);
+let toastT;
+function toast(msg, type) { const t = $('toast'); t.textContent = msg; t.className = 'show ' + (type||''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2800); }
+function confetti(chars) { for (let i = 0; i < 18; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.textContent = chars[i % chars.length]; c.style.left = Math.random()*100 + 'vw'; c.style.animationDelay = Math.random()*.5 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 2300); } }
+
+// ── データ ──
+let S = {}, gasUrl = '', ready = false, user = null;
+const dbRef = p => firebase.database().ref(p);
+const kindOf = it => it.kind || 'outlet';
+const limited = it => kindOf(it) !== 'shawari';
+const sellerOf = it => kindOf(it) === 'kale' ? 'kale' : 'sava';
+const maxOf = it => limited(it) ? (it.stock || 0) : MADE_MAX;
+const items = () => Object.entries(S.items || {}).sort((a,b) => (a[1].order||0) - (b[1].order||0));
+const orders = () => Object.entries(S.orders || {}).sort((a,b) => (b[1].createdAt||'').localeCompare(a[1].createdAt||''));
+const presets = () => { const p = S.presets; return Array.isArray(p) ? p.filter(Boolean) : (p ? Object.values(p) : DEFAULT_PRESETS); };
+function liveKinds() {
+  const it = items().map(([,x]) => x).filter(x => x.price > 0);
+  return ['kale','outlet','shawari'].filter(k =>
+    k === 'shawari' ? it.some(x => kindOf(x) === 'shawari')
+    : k === 'outlet' ? !!S.status?.open && it.some(x => kindOf(x) === 'outlet')
+    : !!S.kaleStatus?.open && it.some(x => kindOf(x) === 'kale'));
+}
+
+// Slack（お弁当アプリと同じ GAS を使う。channel 'zatsudan' ＝ #a0-02-ザッソウ）
+function notifySlack(text, channel) {
+  if (!gasUrl) return;
+  fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(channel ? { text, channel } : { text }) }).catch(() => {});
+}
+const appUrl = () => location.href.split('#')[0].split('?')[0];
+
+// ── 入口：名簿で確かめてから読み込む ──
+const isLocal = ['localhost','127.0.0.1',''].includes(location.hostname) || location.protocol === 'file:';
+function start() {
+  if (window.SoukeikaiGate) SoukeikaiGate.ready.then(u => { user = u; boot(); });
+  else if (isLocal) { user = null; boot(); }   // 自分のPCで試すとき（部品が読めない）：試しモード
+  else { $('loading').innerHTML = '<span class="big">🙇</span>ログインの部品が読み込めませんでした。<br>ページを読み直してください。'; }
+}
+function boot() {
+  const dept = user?.dept || '';
+  const test = !user && isLocal;
+  const canSava = test || SAVA_DEPTS.includes(dept);
+  const canKale = test || KALE_DEPTS.includes(dept);
+  document.querySelector('.tab[data-v=sava]').style.display = canSava ? '' : 'none';
+  document.querySelector('.tab[data-v=kale]').style.display = canKale ? '' : 'none';
+  $('me').style.display = '';
+  $('me').textContent = user ? `👋 ${user.name}（${dept || '所属なし'}）` : '🧪 試しモード';
+  // 名前と所属は、ログインした人から最初に入れておく（変えることもできる）
+  if (user) { F.surname = (user.name || '').split(/[\s　]/)[0]; if (FACS.includes(dept)) F.fac = dept; }
+  firebase.initializeApp({ databaseURL: FB_DB_URL });
+  dbRef('settings/gas_url').on('value', s => gasUrl = s.val() || '');
+  dbRef('shop').on('value', s => {
+    S = s.val() || {};
+    if (!ready) { ready = true; $('loading').style.display = 'none'; go(location.hash.slice(1) || 'buy'); }
+    else render();
+  });
+}
+let view = 'buy';
+function go(v) {
+  const tab = document.querySelector(`.tab[data-v="${v}"]`);
+  if (!tab || tab.style.display === 'none') v = 'buy';
+  view = v;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  try { history.replaceState(null, '', v === 'buy' ? location.pathname : '#' + v); } catch (e) {}
+  render();
+}
+function render() {
+  if (!ready) return;
+  const kOrders = orders().filter(([,o]) => o.seller === 'kale' && !o.cancelled && !o.handed).length;
+  const sOrders = orders().filter(([,o]) => o.seller !== 'kale' && !o.cancelled && !o.handed).length;
+  document.querySelector('.tab[data-v=sava]').innerHTML = `サヴァ 管理${sOrders ? `<span class="n">${sOrders}</span>` : ''}`;
+  document.querySelector('.tab[data-v=kale]').innerHTML = `ケール 管理${kOrders ? `<span class="n">${kOrders}</span>` : ''}`;
+  updateCartBar();
+  if (view === 'buy') renderBuy();
+  if (view === 'mine') renderMine();
+  if (view === 'sava') renderSava();
+  if (view === 'kale') renderKale();
+}
+
+// ════════ 🛍 買う ════════
+let cart = {}, F = { surname: '', fac: '', pickup: '', when: '', date: '' }, done = null;
+function renderBuy() {
+  const kinds = liveKinds();
+  const list = items().filter(([,it]) => it.price > 0 && kinds.includes(kindOf(it)));
+  const hello = $('buy-hello'), box = $('buy-items'), form = $('buy-form');
+  if (done) {
+    const sellers = [...new Set(done.map(o => o.seller === 'kale' ? 'ケール' : 'サヴァ'))].join('・');
+    hello.innerHTML = `<div class="hello"><span class="big">🎉</span><div>申し込みました！ありがとうございます😊<br><span style="font-weight:500;font-size:13px;">取り消し・変更は<b>${sellers}</b>に声をかけてね</span></div></div>`;
+    box.innerHTML = done.map(o => `<div class="box">
+      <div class="tag" style="display:inline-block;background:${o.seller==='kale'?'var(--leaf);color:#fff':'var(--mustard)'};">${o.seller === 'kale' ? '🥬 ケールから' : '🍕 サヴァから'}</div>
+      <div style="margin-top:10px;line-height:2;">${o.lines.map(l => `${esc(l.name)} × ${l.qty}　<span style="color:var(--muted);">${yen(l.price*l.qty)}</span>${l.made ? ' <span class="it-st made">これから用意</span>' : ''}`).join('<br>')}</div>
+      <div class="total" style="margin-bottom:0;"><span>合計（現金）</span><b>${yen(o.total)}</b></div>
+      <div class="fine" style="text-align:left;">${esc(PICKUP[o.pickup])}・${esc(o.whenText)}</div></div>`).join('');
+    form.innerHTML = `<button class="btn btn-y" style="width:100%;" onclick="done=null;renderBuy();scrollTo(0,0)">🛍 続けて申し込む</button>`;
+    return;
+  }
+  const hot = kinds.filter(k => k !== 'shawari');
+  hello.innerHTML = `<div class="hello"><span class="big">${hot.includes('kale') ? '🥬' : hot.includes('outlet') ? '🏷' : '🍕'}</span><div>
+    <div class="ttl">WELCOME</div>
+    <div class="msg">${user ? `${esc(F.surname)}さん、` : ''}いらっしゃいませ</div>
+    <div class="s">サヴァのピザ・ナッツと、ケールの畑の野菜を、職員のみなさんへ。</div><div class="badges">
+    ${kinds.includes('kale') ? '<span class="bdg leaf">🥬 野菜入荷中！</span>' : ''}
+    ${kinds.includes('outlet') ? '<span class="bdg hot">🏷 アウトレット開催中！</span>' : ''}
+    ${kinds.includes('shawari') ? '<span class="bdg">🍕 社割はいつでも</span>' : ''}</div></div></div>`;
+  if (!list.length) {
+    box.innerHTML = `<div class="box empty"><span class="big">💤</span>いまは売っているものがありません。<br>始まったらSlackのザッソウでお知らせします！</div>`;
+    form.innerHTML = ''; return;
+  }
+  Object.keys(cart).forEach(id => { const it = S.items?.[id]; const m = !it || !kinds.includes(kindOf(it)) ? 0 : maxOf(it); if (cart[id] > m) cart[id] = m; if (!cart[id]) delete cart[id]; });
+  box.innerHTML = kinds.map(k => {
+    const K = KINDS[k], its = list.filter(([,it]) => kindOf(it) === k);
+    const EN = { kale: 'Farm Vegetables', outlet: 'Outlet', shawari: 'Staff Price' };
+    return `<div class="zone z-${k}"><div class="zone-h">${K.label}<span class="en">${EN[k]}</span></div><div class="zone-note">${K.note}</div><div class="items">${its.map(([id,it]) => {
+      const q = cart[id] || 0, m = maxOf(it), lim = limited(it);
+      const st = !lim ? '<span class="it-st made">受付中</span>' : m <= 0 ? '<span class="it-st">売り切れ</span>' : m <= 3 ? `<span class="it-st low">のこり${m}</span>` : `<span class="it-st">のこり${m}</span>`;
+      return `<div class="item ${lim && m<=0 ? 'out' : ''} ${q ? 'picked' : ''}">
+        <div class="it-img"><span class="ribbon">${st}</span>${itemIcon(it)}</div>
+        <div class="it-nm">${esc(it.name)}${it.unit ? `<div class="it-unit">${esc(it.unit)}</div>` : ''}</div>
+        <div class="it-row"><span class="it-pr">${(it.price||0).toLocaleString()}<small>円</small></span>
+          <span class="qty"><button onclick="adj('${id}',-1)" ${q ? '' : 'disabled'}>−</button><b>${q}</b><button class="plus" onclick="adj('${id}',1)" ${q < m ? '' : 'disabled'}>＋</button></span></div>
+      </div>`; }).join('')}</div></div>`;
+  }).join('');
+  const picked = Object.values(cart).reduce((a,b) => a+b, 0);
+  const total = Object.entries(cart).reduce((s,[id,q]) => s + (S.items?.[id]?.price||0)*q, 0);
+  const chips = (key, map) => `<div class="chips">${Object.keys(map).map(k => `<button class="chip ${F[key]===k?'on':''}" onclick="setF('${key}','${k}')">${esc(map[k])}</button>`).join('')}</div>`;
+  form.innerHTML = `<div class="box">
+    <div class="checkout-h">CHECKOUT</div><h2>お申し込み</h2>
+    <div class="step" id="s2"><div class="bub" id="b2"></div>
+      <div class="step-t"><span class="num">2</span>名字と事業所</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="inp" style="flex:1;min-width:130px;" placeholder="名字（例：山田）" value="${esc(F.surname)}" oninput="F.surname=this.value;guide()">
+        <select class="inp" onchange="setF('fac',this.value)"><option value="">事業所を選ぶ</option>${FACS.map(f => `<option ${F.fac===f?'selected':''}>${f}</option>`).join('')}</select>
+      </div></div>
+    <div class="step" id="s3"><div class="bub" id="b3"></div><div class="step-t"><span class="num">3</span>受け取り方</div>${chips('pickup', PICKUP)}</div>
+    <div class="step" id="s4"><div class="bub" id="b4"></div><div class="step-t"><span class="num">4</span>いつ欲しい？</div>${chips('when', WHEN)}
+      ${F.when === 'date' ? `<input type="date" class="inp" style="margin-top:8px;" min="${today()}" value="${F.date}" onchange="setF('date',this.value)">` : ''}</div>
+    <div class="total"><span>合計 ${picked}点<br><span style="font-size:12px;color:var(--muted);font-weight:500;">💴 お支払いは現金（受け取るときに）</span></span><b>${yen(total)}</b></div>
+    <div class="bub" id="b5" style="margin-bottom:8px;"></div>
+    <button class="btn btn-go" id="go-btn" onclick="submitOrder()">🛒 申し込む！</button>
+    <div class="miss" id="miss"></div>
+  </div>`;
+  guide();
+}
+// 商品の写真のかわりの絵（名前から選ぶ。写真を入れられるようになったら差し替える）
+const ICONS = [[/ナッツ/,'🥜'],[/ピザ|ピッツァ/,'🍕'],[/じゃが|芋|いも/,'🥔'],[/人参|にんじん/,'🥕'],[/トマト/,'🍅'],[/なす|ナス|茄子/,'🍆'],[/きゅうり|胡瓜/,'🥒'],[/玉ねぎ|たまねぎ/,'🧅'],[/かぼちゃ|南瓜/,'🎃'],[/キャベツ|白菜|レタス|ケール|ほうれん|小松菜|菜/,'🥬'],[/ピーマン|唐辛子|しし/,'🫑'],[/とうもろこし|コーン/,'🌽'],[/大根|かぶ|カブ/,'🥗'],[/ブロッコリー/,'🥦'],[/卵|たまご/,'🥚'],[/唐揚げ|からあげ/,'🍗'],[/パン/,'🥖'],[/りんご|リンゴ/,'🍎'],[/桃|もも/,'🍑'],[/ぶどう|マスカット/,'🍇'],[/茶|ティー/,'🍵']];
+function itemIcon(it) { const n = it.name || ''; const hit = ICONS.find(([re]) => re.test(n)); return hit ? hit[1] : (kindOf(it) === 'kale' ? '🌱' : '🛍'); }
+function updateCartBar() {
+  const bar = $('cartbar'); if (!bar) return;
+  const picked = Object.values(cart).reduce((a,b) => a+b, 0);
+  const total = Object.entries(cart).reduce((s,[id,q]) => s + (S.items?.[id]?.price||0)*q, 0);
+  $('cart-c').innerHTML = `カート ${picked}点<b>${yen(total)}</b>`;
+  bar.classList.toggle('show', view === 'buy' && !done && picked > 0);
+}
+function step() {
+  if (!Object.values(cart).some(Boolean)) return 1;
+  if (!F.surname.trim() || !F.fac) return 2;
+  if (!F.pickup) return 3;
+  if (!F.when || (F.when === 'date' && !F.date)) return 4;
+  return 5;
+}
+function guide() {
+  updateCartBar();
+  const s = step();
+  const msg = { 1: '', 2: F.surname.trim() && !F.fac ? '<b>事業所</b>も選んでね' : 'いいね〜！次は<b>名字と事業所</b>を書いてね✍️',
+    3: 'ありがとう！<b>受け取り方</b>を選んでね📦', 4: 'あと少し！<b>いつ欲しいか</b>を選んでね📅', 5: 'ぜんぶ入ったよ！<b>「申し込む」</b>を押してね🎉' };
+  [2,3,4,5].forEach(n => {
+    const b = $('b'+n), blk = $('s'+n);
+    if (b) { b.innerHTML = n === s ? '👇 ' + msg[n] : ''; b.style.display = n === s ? '' : 'none'; }
+    if (blk) { blk.classList.toggle('now', n === s); blk.classList.toggle('later', n > s); }
+  });
+  if ($('go-btn')) $('go-btn').disabled = s !== 5;
+  if ($('miss')) $('miss').textContent = s === 1 ? '☝️ まずは上で、欲しいものを「＋」で選んでね' : s === 5 ? '' : `まだ入っていないところがあるよ（${['','','②名字と事業所','③受け取り方','④いつ欲しいか'][s]}）`;
+}
+function adj(id, d) { const it = S.items?.[id]; if (!it) return; cart[id] = Math.max(0, Math.min(maxOf(it), (cart[id]||0) + d)); if (!cart[id]) delete cart[id]; renderBuy(); }
+function setF(k, v) { F[k] = v; renderBuy(); }
+
+// 在庫を1つずつ順に減らす（同時に申し込んでも売りすぎない）。足りなければ戻す
+async function takeStock(lines) {
+  const taken = [];
+  for (const l of lines) {
+    if (l.made) continue;
+    const r = await dbRef(`shop/items/${l.id}/stock`).transaction(cur => { if (cur === null) return cur; if (cur < l.qty) return; return cur - l.qty; });
+    if (!r.committed) { for (const t of taken) await dbRef(`shop/items/${t.id}/stock`).transaction(c => (c||0) + t.qty); return l; }
+    taken.push(l);
+  }
+  return null;
+}
+// 売り切れたら自動で終えて、お礼をザッソウに流す（記録は残る）
+async function checkSoldOut(kind) {
+  const all = Object.values((await dbRef('shop/items').once('value')).val() || {}).filter(it => it.price > 0 && kindOf(it) === kind);
+  if (!all.length || all.some(it => (it.stock||0) > 0)) return;
+  const path = kind === 'kale' ? 'shop/kaleStatus' : 'shop/status';
+  const r = await dbRef(path + '/open').transaction(cur => cur === true ? false : undefined);
+  if (!r.committed) return;   // お礼は1回だけ
+  const now = new Date().toISOString();
+  await dbRef(path).update({ closedAt: now, soldOutAt: now });
+  notifySlack(kind === 'kale'
+    ? '🥬🙌 *ケールの野菜、完売しました〜！* 🙌🥕\nお買い上げいただき、ほんとうにありがとうございました😊🌱\nおいしく食べてもらえたらうれしいです💚\nまた採れたらお知らせします〜🎶✨'
+    : '🎊🙌 *アウトレット、完売しました〜！* 🙌🎊\nお買い上げいただき、ほんとうにありがとうございました😊💐\nおいしく食べてもらえたらうれしいです🍕💕\nまた次回もよろしくお願いします〜🎶✨', 'zatsudan');
+}
+async function submitOrder() {
+  if (step() !== 5) { guide(); return; }
+  const lines = Object.entries(cart).filter(([,q]) => q > 0).map(([id,q]) => { const it = S.items[id];
+    return { id, qty: q, name: it.name + (it.unit ? `（${it.unit}）` : ''), price: it.price, kind: kindOf(it), seller: sellerOf(it), ...(limited(it) ? {} : { made: true }) }; });
+  $('go-btn').disabled = true;
+  const short = await takeStock(lines);
+  if (short) { toast(`「${short.name}」の残りが足りなくなっちゃった…数を選び直してね`, 'ng'); renderBuy(); return; }
+  const whenText = F.when === 'date' ? `${fmtD(F.date)}希望` : WHEN[F.when];
+  const res = [];
+  for (const seller of ['sava','kale']) {
+    const ls = lines.filter(l => l.seller === seller); if (!ls.length) continue;
+    const o = { seller, surname: F.surname.trim(), fac: F.fac, ...(user ? { userName: user.name } : {}), lines: ls, total: ls.reduce((s,l) => s + l.price*l.qty, 0),
+      pickup: F.pickup, when: F.when, date: F.when === 'date' ? F.date : '', whenText, pay: 'cash', paid: false, handed: false, createdAt: new Date().toISOString() };
+    await dbRef('shop/orders').push(o);
+    res.push(o);
+    // 申し込みが来たことを知らせる（名前は流さない）
+    notifySlack(`${seller === 'kale' ? '🥬 ケールの野菜' : '🍕 サヴァ'}に申し込みがありました！（${ls.map(l => `${l.name}×${l.qty}`).join('、')}）\n👉 ${appUrl()}#${seller}`, seller === 'kale' ? 'zatsudan' : undefined);
+  }
+  if (lines.some(l => l.kind === 'outlet')) checkSoldOut('outlet');
+  if (lines.some(l => l.kind === 'kale')) checkSoldOut('kale');
+  done = res; cart = {}; F = { ...F, pickup: '', when: '', date: '' };
+  confetti(['✨','🍕','🥬','🤍']);
+  renderBuy(); updateCartBar(); scrollTo(0, 0);
+}
+
+// ════════ 🧾 わたしの申し込み ════════
+function renderMine() {
+  const mine = orders().filter(([,o]) => user ? o.userName === user.name : false);
+  $('mine').innerHTML = `<h2>🧾 わたしの申し込み</h2><p class="sub">取り消し・変更は、サヴァ／ケールに声をかけてね</p>` +
+    (!user ? '<div class="empty"><span class="big">🧪</span>試しモードでは出ません（ログインすると、自分の申し込みが並びます）</div>'
+    : mine.length ? mine.map(([,o]) => `<div class="mine"><span class="st ${o.cancelled ? 'cx' : o.handed ? 'done' : 'wait'}">${o.cancelled ? '取り消し' : o.handed ? '受け取り済み' : '準備中'}</span>
+        <b>${o.seller === 'kale' ? '🥬 ケール' : '🍕 サヴァ'}</b>　<span style="color:var(--muted);font-size:12px;">${fmtT(o.createdAt)}</span>
+        <div style="margin-top:4px;">${(o.lines||[]).map(l => `${esc(l.name)}×${l.qty}`).join('、')}</div>
+        <div style="font-size:13px;color:var(--muted);">${yen(o.total)}・${esc(PICKUP[o.pickup]||'')}・${esc(o.whenText||'')}${o.paid ? '・お支払い済み' : ''}</div></div>`).join('')
+    : '<div class="empty"><span class="big">🛍</span>まだ申し込みはありません</div>');
+}
+
+// ════════ 申し込みの表（サヴァ・ケール共通） ════════
+function ordersTable(list) {
+  return `<div class="scroll"><table class="tbl"><thead><tr><th>日時</th><th>名前</th><th>内容</th><th>合計</th><th>受け取り・いつ</th><th>渡した</th><th>お金</th><th></th></tr></thead><tbody>${list.map(([id,o]) => `<tr class="${o.cancelled ? 'cx' : ''}">
+    <td style="white-space:nowrap;">${fmtT(o.createdAt)}</td>
+    <td style="white-space:nowrap;font-weight:700;">${esc(o.surname)}<div style="font-size:11px;color:var(--muted);font-weight:500;">${esc(o.fac)}</div></td>
+    <td>${(o.lines||[]).map(l => `${l.made ? '🍕' : l.kind === 'kale' ? '🥬' : '🏷'} ${esc(l.name)}×${l.qty}${l.made ? ' <span class="it-st made">要用意</span>' : ''}`).join('<br>')}</td>
+    <td style="white-space:nowrap;font-weight:900;">${yen(o.total)}</td>
+    <td style="white-space:nowrap;">${esc(PICKUP[o.pickup]||'')}<div style="font-size:11px;color:var(--muted);">${esc(o.whenText||'')}</div></td>
+    <td><input type="checkbox" ${o.handed ? 'checked' : ''} ${o.cancelled ? 'disabled' : ''} onchange="mark('${id}','handed',this.checked)"></td>
+    <td><input type="checkbox" ${o.paid ? 'checked' : ''} ${o.cancelled ? 'disabled' : ''} onchange="mark('${id}','paid',this.checked)"></td>
+    <td>${o.cancelled ? '<span style="font-size:11px;">取り消し済み</span>' : `<button class="btn btn-s" onclick="cancelOrder('${id}')">取り消す</button>`}</td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">申し込みはまだありません</td></tr>'}</tbody></table></div>`;
+}
+function orderSum(list) {
+  const live = list.filter(([,o]) => !o.cancelled);
+  const unpaid = live.filter(([,o]) => !o.paid).reduce((s,[,o]) => s + (o.total||0), 0);
+  const notHanded = live.filter(([,o]) => !o.handed).length;
+  return `<div class="sum"><div>申し込み <b>${live.length}</b>件</div><div>まだ渡していない <b>${notHanded}</b>件</div><div>売上 <b>${yen(live.reduce((s,[,o]) => s + (o.total||0), 0))}</b></div><div style="color:var(--tomato-d);">まだのお金 <b>${yen(unpaid)}</b></div></div>`;
+}
+function mark(id, k, v) { dbRef(`shop/orders/${id}/${k}`).set(!!v); }
+async function cancelOrder(id) {
+  const o = S.orders?.[id]; if (!o || o.cancelled) return;
+  if (!confirm(`${o.surname}さん（${o.fac}）の申し込み ${yen(o.total)} を取り消します。在庫のある商品は在庫を戻します。よろしいですか？`)) return;
+  await dbRef(`shop/orders/${id}`).update({ cancelled: true, cancelledAt: new Date().toISOString() });
+  for (const l of (o.lines||[])) if (!l.made) await dbRef(`shop/items/${l.id}/stock`).transaction(c => (c||0) + l.qty);
+  toast('取り消しました ✓');
+}
+function updItem(id, k, v) {
+  if (k === 'unit') { dbRef(`shop/items/${id}/unit`).set(String(v||'').trim()); return; }
+  const n = Math.max(0, parseInt(v) || 0);
+  if (k === 'stock') dbRef(`shop/items/${id}/stock`).transaction(() => n);
+  else dbRef(`shop/items/${id}/${k}`).set(n);
+}
+function delItem(id) {
+  const it = S.items?.[id]; if (!it) return;
+  if (orders().some(([,o]) => !o.cancelled && (o.lines||[]).some(l => l.id === id))) { toast('申し込みがある商品は外せません。在庫を0にすると売り切れになります','ng'); return; }
+  if (!confirm(`「${it.name}」を外しますか？`)) return;
+  dbRef(`shop/items/${id}`).remove();
+}
+const soldMap = list => { const m = {}; list.filter(([,o]) => !o.cancelled).forEach(([,o]) => (o.lines||[]).forEach(l => m[l.id] = (m[l.id]||0) + l.qty)); return m; };
+
+// ════════ 🍕 サヴァ（社割・アウトレット） ════════
+let preEdit = false;
+function renderSava() {
+  const open = !!S.status?.open;
+  const sav = items().filter(([,it]) => kindOf(it) !== 'kale');
+  const outlet = sav.filter(([,it]) => kindOf(it) === 'outlet'), shawari = sav.filter(([,it]) => kindOf(it) === 'shawari');
+  const os = orders().filter(([,o]) => o.seller !== 'kale'), sold = soldMap(os);
+  const ready = outlet.filter(([,it]) => it.price > 0 && it.stock > 0).length;
+  const chipsFor = kind => `<div class="chips">${presets().map((n,i) => `<span class="pre"><button onclick="addPreset(${i},'${kind}')">＋ ${esc(n)}</button>${preEdit && kind === 'outlet' ? `<button class="del" onclick="delPreset(${i})">✕</button>` : ''}</span>`).join('')}</div>`;
+  $('sava').innerHTML = `
+  <div class="box">
+    <div class="ahead"><span class="tag" style="background:var(--sky);">🧾 申し込み</span><h2 style="margin:0;">社割・アウトレット</h2></div>
+    ${orderSum(os)}${ordersTable(os)}
+  </div>
+
+  <div class="box">
+    <div class="ahead"><span class="tag" style="background:var(--mustard);">🍕 社割</span><h2 style="margin:0;">いつでも受付中</h2></div>
+    <div class="guide">👉 <span>ここに並べた商品は<b>いつでも</b>みんなの画面に出ます。在庫はなく、<b>注文を受けてから用意</b>します。値段を0にすると出なくなります。</span></div>
+    ${chipsFor('shawari')}
+    <div class="scroll" style="margin-top:12px;"><table class="tbl"><thead><tr><th>種類</th><th>量（1つあたり）</th><th>社割の値段</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
+      ${shawari.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
+        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1枚" onchange="updItem('${id}','unit',this.value)"></td>
+        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">まだありません。上の候補を押して並べてね</td></tr>'}
+    </tbody></table></div>
+  </div>
+
+  <div class="box">
+    <div class="ahead"><span class="tag" style="background:var(--pink);">🏷 アウトレット</span><h2 style="margin:0;">${open ? '販売中！' : S.status?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
+      <span class="r">${open ? `<button class="btn btn-s" onclick="closeOutlet()">販売を終える</button><button class="btn btn-s btn-y" onclick="publishOutlet(true)">📣 もう一度お知らせ</button>`
+        : `<button class="btn btn-s" style="background:var(--tomato);color:#fff;" onclick="publishOutlet()" ${ready ? '' : 'disabled'}>📣 公開してSlackでお知らせ</button>`}</span></div>
+    <div class="guide">👉 <span>${!outlet.length ? '<b>1</b> の候補から、売る商品を押してね' : !ready ? '<b>2</b> の表に、量・値段・在庫を入れてね' : !open ? '準備できたら、右上の<b>「公開してSlackでお知らせ」</b>を押してね' : '販売中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
+    <div class="k-step"><span class="num">1</span>売る商品を選ぶ<small>押すと「2」の表に並ぶよ</small></div>
+    ${chipsFor('outlet')}
+    <div style="margin-top:10px;">${preEdit ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="pre-new" class="inp" style="flex:1;min-width:180px;" placeholder="新しい候補（例：唐揚げ）" onkeydown="if(event.key==='Enter')addPresetName()"><button class="btn btn-s" onclick="addPresetName()">候補に足す</button><button class="btn btn-s btn-y" onclick="preEdit=false;renderSava()">編集を終える</button></div>`
+      : `<button class="btn btn-s" onclick="preEdit=true;renderSava()">✏️ 候補を編集（足す・消す）</button>`}</div>
+    <div class="k-step"><span class="num">2</span>量・値段・在庫を入れる<small>3つとも入った商品だけ並ぶよ</small></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>種類</th><th>量</th><th>値段</th><th>在庫（残り）</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
+      ${outlet.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
+        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1/4サイズ" onchange="updItem('${id}','unit',this.value)"></td>
+        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td><input class="inp" type="number" min="0" value="${it.stock||0}" onchange="updItem('${id}','stock',this.value)"></td>
+        <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">まだありません。上の「1」で商品を押してね</td></tr>'}
+    </tbody></table></div>
+  </div>`;
+}
+function addPreset(i, kind) {
+  const name = presets()[i]; if (!name) return;
+  if (items().some(([,it]) => kindOf(it) === kind && it.name === name)) { toast('もう並んでいます','ng'); return; }
+  dbRef('shop/items').push({ name, unit: '', price: 0, stock: 0, order: Date.now(), kind });
+  toast(`${name} を並べたよ。${kind === 'shawari' ? '量と値段' : '量・値段・在庫'}を入れてね`);
+}
+function addPresetName() {
+  const name = ($('pre-new')?.value || '').trim(); if (!name) { toast('候補の名前を入れてね','ng'); return; }
+  const list = presets(); if (list.includes(name)) { toast('同じ名前の候補があります','ng'); return; }
+  dbRef('shop/presets').set([...list, name]); toast(`候補に「${name}」を足したよ ✓`);
+}
+function delPreset(i) {
+  const list = presets(), name = list[i]; if (!name) return;
+  if (!confirm(`候補から「${name}」を消しますか？（並んでいる商品はそのまま）`)) return;
+  dbRef('shop/presets').set(list.filter((_, j) => j !== i));
+}
+function publishOutlet(again) {
+  const its = items().filter(([,it]) => kindOf(it) === 'outlet' && it.price > 0 && it.stock > 0);
+  if (!its.length) { toast('値段と在庫が入った商品がありません','ng'); return; }
+  if (!gasUrl) toast('Slackの設定がないので、お知らせは送られません','ng');
+  if (!again) dbRef('shop/status').set({ open: true, openedAt: new Date().toISOString() });
+  const lines = its.map(([,it]) => `🍕 ${it.name}${it.unit ? `（${it.unit}）` : ''}　*${yen(it.price)}*　残り${it.stock}`).join('\n');
+  notifySlack(again
+    ? `📣 *アウトレット、まだあります〜！* 😆✨\n\n${lines}\n\n気になってた方、いまがチャンスです🏃‍♀️💨\n👉 ${appUrl()}`
+    : `🎉✨ *社内販売のお知らせです！* ✨🎉\nいつもありがとうございます😊🌷\nサヴァから、おいしいものが届きました〜🎶\n\n${lines}\n\n🛒 社内販売のアプリから申し込めます！\n⏰ なくなり次第おしまいです〜お早めに😋\n👉 ${appUrl()}`, 'zatsudan');
+  toast(again ? 'もう一度お知らせしたよ 📣' : '公開して、Slackでお知らせしたよ 🎉');
+}
+function closeOutlet() {
+  if (!confirm('アウトレットの販売を終えます（申し込みの記録は残ります）。よろしいですか？')) return;
+  dbRef('shop/status').update({ open: false, closedAt: new Date().toISOString() });
+}
+
+// ════════ 🥬 ケール（野菜） ════════
+function renderKale() {
+  const open = !!S.kaleStatus?.open;
+  const its = items().filter(([,it]) => kindOf(it) === 'kale');
+  const os = orders().filter(([,o]) => o.seller === 'kale'), sold = soldMap(os);
+  const ready = its.filter(([,it]) => it.price > 0 && it.stock > 0).length;
+  $('kale').innerHTML = `
+  <div class="box" style="border-color:var(--leaf-d);">
+    <div class="ahead"><span class="tag" style="background:var(--leaf);color:#fff;">🥬 ケールの野菜</span><h2 style="margin:0;">${open ? '出品中！' : S.kaleStatus?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
+      <span class="r">${open ? `<button class="btn btn-s" onclick="closeKale()">出品を終える</button><button class="btn btn-s btn-y" onclick="publishKale(true)">📣 もう一度お知らせ</button>`
+        : `<button class="btn btn-s btn-leaf" onclick="publishKale()" ${ready ? '' : 'disabled'}>🌱 みんなに出す（Slackでお知らせ）</button>`}</span></div>
+    <div class="guide" style="background:#f1fae9;border-color:var(--leaf);">👉 <span>${!its.length ? '<b>1</b> に、とれた野菜を入れて「並べる」を押してね🥕' : !ready ? '<b>2</b> の表に、値段と数を入れてね' : !open ? '準備できたら、右上の<b>「みんなに出す」</b>を押してね。ザッソウにお知らせが流れるよ🌱' : '出品中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
+    <div class="k-step"><span class="num" style="background:var(--leaf-d);">1</span>とれた野菜を入れる</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input id="k-name" class="inp" style="flex:1;min-width:140px;" placeholder="野菜（例：じゃがいも）" onkeydown="if(event.key==='Enter')addKale()">
+      <input id="k-unit" class="inp" style="width:150px;" placeholder="量（例：1袋 500g）">
+      <button class="btn btn-leaf" onclick="addKale()">＋ 並べる</button>
+    </div>
+    <div class="k-step"><span class="num" style="background:var(--leaf-d);">2</span>値段と数を入れる<small>どちらも入った野菜だけ並ぶよ</small></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>野菜</th><th>量</th><th>値段</th><th>数（残り）</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
+      ${its.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
+        <td><input class="inp" value="${esc(it.unit||'')}" placeholder="例：1袋" onchange="updItem('${id}','unit',this.value)"></td>
+        <td><input class="inp" type="number" min="0" value="${it.price||''}" placeholder="0" onchange="updItem('${id}','price',this.value)"></td>
+        <td><input class="inp" type="number" min="0" value="${it.stock||0}" onchange="updItem('${id}','stock',this.value)"></td>
+        <td>${sold[id]||0}</td><td>${yen((sold[id]||0)*(it.price||0))}</td><td><button class="btn btn-s" onclick="delItem('${id}')">外す</button></td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">まだありません。上の「1」で野菜を入れてね</td></tr>'}
+    </tbody></table></div>
+  </div>
+  <div class="box">
+    <div class="ahead"><span class="tag" style="background:var(--sky);">🧾 申し込み</span><h2 style="margin:0;">ケールの野菜</h2></div>
+    ${orderSum(os)}${ordersTable(os)}
+    <div class="fine" style="text-align:left;">💴 お支払いは現金で、ケールと買う人が直接やりとりします</div>
+  </div>`;
+}
+function addKale() {
+  const name = $('k-name').value.trim(); if (!name) { toast('野菜の名前を入れてね','ng'); return; }
+  dbRef('shop/items').push({ name, unit: $('k-unit').value.trim(), price: 0, stock: 0, order: Date.now(), kind: 'kale' });
+  toast(`${name} を並べたよ🥕 「2」で値段と数を入れてね`);
+}
+function publishKale(again) {
+  const its = items().filter(([,it]) => kindOf(it) === 'kale' && it.price > 0 && it.stock > 0);
+  if (!its.length) { toast('値段と数が入った野菜がありません','ng'); return; }
+  if (!gasUrl) toast('Slackの設定がないので、お知らせは送られません','ng');
+  if (!again) dbRef('shop/kaleStatus').set({ open: true, openedAt: new Date().toISOString() });
+  const lines = its.map(([,it]) => `🥕 ${it.name}${it.unit ? `（${it.unit}）` : ''}　*${yen(it.price)}*　残り${it.stock}`).join('\n');
+  notifySlack(again
+    ? `🥬 *ケールの野菜、まだあります〜！* 😆🌱\n\n${lines}\n\n気になってた方、いまがチャンスです🏃‍♀️💨\n👉 ${appUrl()}`
+    : `🥬✨ *ケールの畑から、野菜が届きました！* ✨🥕\nいつもありがとうございます😊🌷\nとれたて、ぜひどうぞ〜🎶\n\n${lines}\n\n🛒 社内販売のアプリから申し込めます！\n💴 お支払いは現金で、ケールに直接お願いします\n⏰ なくなり次第おしまいです〜😋\n👉 ${appUrl()}`, 'zatsudan');
+  toast(again ? 'もう一度お知らせしたよ 📣' : 'みんなに出したよ🌱 Slackでもお知らせしたよ');
+}
+function closeKale() {
+  if (!confirm('野菜の出品を終えます（申し込みの記録は残ります）。よろしいですか？')) return;
+  dbRef('shop/kaleStatus').update({ open: false, closedAt: new Date().toISOString() });
+}
+
+start();
+</script>
+</body>
+</html>
