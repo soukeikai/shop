@@ -89,6 +89,10 @@
   .z-outlet .it-img { background: linear-gradient(160deg, #f8e8e0, #f1d9cd); }
   .z-shawari .it-img { background: linear-gradient(160deg, #f4ece0, #ebdfcc); }
   .it-img .ribbon { position: absolute; top: 10px; left: 10px; }
+  .it-img .lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 44px 16px 18px; text-align: center; }
+  .it-img .lbl-en { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: .04em; }
+  .it-img .lbl-t { font-size: 10px; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; opacity: .75; padding-top: 10px; border-top: 1px solid currentColor; }
+  .it-img .ribbon { z-index: 1; }
   .item.picked .it-img { box-shadow: inset 0 0 0 2px var(--ink); }
   .item.out { opacity: .45; }
   .it-nm { font-weight: 700; font-size: 14px; line-height: 1.5; margin-top: 6px; }
@@ -399,7 +403,7 @@ function render() {
 
 // ════════ 🛍 買う ════════
 let cat = 'all';
-let cart = {}, F ={ surname: '', fac: '', pickup: '', when: '', date: '' }, done = null;
+let cart = {}, F ={ surname: '', fac: '', pickup: '', when: '', date: '', memo: '' }, done = null;
 function renderBuy() {
   const kinds = liveKinds();
   const list = items().filter(([,it]) => it.price > 0 && kinds.includes(kindOf(it)));
@@ -408,7 +412,7 @@ function renderBuy() {
     const sellers = [...new Set(done.map(o => o.seller === 'kale' ? 'ケール' : 'サヴァ'))].join('・');
     hello.innerHTML = `<div class="hello"><span class="big">🎉</span><div>申し込みました！ありがとうございます😊<br><span style="font-weight:500;font-size:13px;">取り消し・変更は<b>${sellers}</b>に声をかけてね</span></div></div>`;
     box.innerHTML = done.map(o => `<div class="box">
-      <div class="tag" style="display:inline-block;background:${o.seller==='kale'?'var(--leaf);color:#fff':'var(--mustard)'};">${o.seller === 'kale' ? '🥬 ケールから' : '🍕 サヴァから'}</div>
+      <div class="tag" style="display:inline-block;background:${o.seller==='kale'?'var(--leaf);color:#fff':'#d9a441'};">${o.seller === 'kale' ? '🥬 ケールから' : '🍕 サヴァから'}</div>
       <div style="margin-top:10px;line-height:2;">${o.lines.map(l => `${esc(l.name)} × ${l.qty}　<span style="color:var(--muted);">${yen(l.price*l.qty)}</span>${l.made ? ' <span class="it-st made">これから用意</span>' : ''}`).join('<br>')}</div>
       <div class="total" style="margin-bottom:0;"><span>合計（現金）</span><b>${yen(o.total)}</b></div>
       <div class="fine" style="text-align:left;">${esc(PICKUP[o.pickup])}・${esc(o.whenText)}</div></div>`).join('');
@@ -462,6 +466,8 @@ function renderBuy() {
     <div class="step" id="s3"><div class="bub" id="b3"></div><div class="step-t"><span class="num">3</span>受け取り方</div>${chips('pickup', PICKUP)}</div>
     <div class="step" id="s4"><div class="bub" id="b4"></div><div class="step-t"><span class="num">4</span>いつ欲しい？</div>${chips('when', WHEN)}
       ${F.when === 'date' ? `<input type="date" class="inp" style="margin-top:8px;" min="${today()}" value="${F.date}" onchange="setF('date',this.value)">` : ''}</div>
+    <div class="step" id="s5"><div class="step-t"><span class="num">5</span>ご要望<span style="font-size:12px;color:var(--muted);font-weight:500;margin-left:6px;">（なくてもOK）</span></div>
+      <textarea class="inp" rows="2" maxlength="200" style="width:100%;box-sizing:border-box;resize:vertical;" placeholder="例：〇日の夕方に取りに行きます" oninput="F.memo=this.value">${esc(F.memo||'')}</textarea></div>
     <div class="total"><span>合計 ${picked}点<br><span style="font-size:12px;color:var(--muted);font-weight:500;">💴 お支払いは現金（受け取るときに）</span></span><b>${yen(total)}</b></div>
     <div class="bub" id="b5" style="margin-bottom:8px;"></div>
     <button class="btn btn-go" id="go-btn" onclick="submitOrder()">🛒 申し込む！</button>
@@ -471,7 +477,42 @@ function renderBuy() {
 }
 // 商品の写真のかわりの絵（名前から選ぶ。写真を入れられるようになったら差し替える）
 const ICONS = [[/ナッツ/,'🥜'],[/ピザ|ピッツァ/,'🍕'],[/じゃが|芋|いも/,'🥔'],[/人参|にんじん/,'🥕'],[/トマト/,'🍅'],[/なす|ナス|茄子/,'🍆'],[/きゅうり|胡瓜/,'🥒'],[/玉ねぎ|たまねぎ/,'🧅'],[/かぼちゃ|南瓜/,'🎃'],[/キャベツ|白菜|レタス|ケール|ほうれん|小松菜|菜/,'🥬'],[/ピーマン|唐辛子|しし/,'🫑'],[/とうもろこし|コーン/,'🌽'],[/大根|かぶ|カブ/,'🥗'],[/ブロッコリー/,'🥦'],[/卵|たまご/,'🥚'],[/唐揚げ|からあげ/,'🍗'],[/パン/,'🥖'],[/りんご|リンゴ/,'🍎'],[/桃|もも/,'🍑'],[/ぶどう|マスカット/,'🍇'],[/茶|ティー/,'🍵']];
-function itemIcon(it) { const n = it.name || ''; const hit = ICONS.find(([re]) => re.test(n)); return hit ? hit[1] : (kindOf(it) === 'kale' ? '🌱' : '🛍'); }
+// ピザ・ナッツは「味」で絵を変える（素材の絵を1〜2個＋右下に小さく🍕/🥜）。上から順に見て、最初に当たったものを使う
+const FLAVORS = [
+  [/燻製.*(かぼちゃ|南瓜)/, '🎃💨'], [/塩.*(なす|ナス|茄子)/, '🧂🍆'], [/スパイス.*(なす|ナス|茄子)/, '🌶️🍆'],
+  [/トマト.*バジル/, '🍅🌿'], [/黒豆.*オリーブ/, '🫘🫒'], [/ビーツ/, '❤️🥗'], [/スモモ|すもも/, '🍒'],
+  [/桃|もも/, '🍑'], [/シャイン|マスカット|ぶどう/, '🍇'], [/リンゴ|りんご/, '🍎'], [/(かぼちゃ|南瓜)/, '🎃'],
+  [/ケール/, '🥬'], [/カブ|かぶ/, '🥗'], [/人参|にんじん/, '🥕'], [/(なす|ナス|茄子)/, '🍆'], [/トマト/, '🍅'],
+  [/羅漢果/, '🍯'], [/ソルト|塩/, '🧂'], [/プレーン/, '🌰'],
+];
+// 商品の「ラベル」：素材の色の地に、英語の名前を置く（絵文字は使わない。写真が入るまでの代わり）
+// [名前に含まれる言葉, 英語, 地の色1, 地の色2, 文字の色]
+const LABELS = [
+  [/燻製.*(かぼちゃ|南瓜)/, 'Smoked Pumpkin', '#f6e6d2', '#ecd3b4', '#8a5a2e'],
+  [/塩.*(なす|ナス|茄子)/, 'Salt Eggplant', '#ece6ef', '#ddd3e2', '#5e4a6a'],
+  [/スパイス.*(なす|ナス|茄子)/, 'Spiced Eggplant', '#f1e3e6', '#e4cfd4', '#7a4656'],
+  [/トマト.*バジル/, 'Tomato Basil', '#f6e2dc', '#ecd0c6', '#9a4a3a'],
+  [/黒豆.*オリーブ/, 'Black Bean & Olive', '#e9e9dc', '#d9dac6', '#5a5c42'],
+  [/ビーツ/, 'Beets', '#f2dfe5', '#e6cad3', '#8a3d58'],
+  [/スモモ|すもも/, 'Plum', '#f3e0e2', '#e8ccd0', '#8e4652'],
+  [/桃|もも/, 'Peach', '#fae9e0', '#f3d8ca', '#a25f48'],
+  [/シャイン|マスカット/, 'Shine Muscat', '#eef2dd', '#dfe6c3', '#5f7034'],
+  [/リンゴ|りんご/, 'Apple', '#f6e1dc', '#ecccc4', '#9a4639'],
+  [/(かぼちゃ|南瓜)/, 'Pumpkin', '#f8ebd6', '#efdab9', '#8f6228'],
+  [/ケール/, 'Kale', '#e5eee2', '#d2e0cd', '#3f6448'],
+  [/カブ|かぶ/, 'Turnip', '#f5f2ea', '#e9e3d6', '#6a5e48'],
+  [/人参|にんじん/, 'Carrot', '#f9e8d8', '#f1d6bb', '#9a5a26'],
+  [/羅漢果/, 'Monk Fruit', '#f1e8dc', '#e4d6c3', '#7a5a38'],
+  [/ソルト|塩/, 'Sea Salt', '#f1efea', '#e4e0d7', '#5e584c'],
+  [/プレーン/, 'Plain', '#f2eadc', '#e6d9c2', '#6e5634'],
+];function itemIcon(it) {
+  const n = it.name || '';
+  const type = /ナッツ/.test(n) ? 'Smoked Nuts' : /ピザ|ピッツァ/.test(n) ? 'Pizza' : kindOf(it) === 'kale' ? 'Farm' : '';
+  const L = LABELS.find(([re]) => re.test(n));
+  const [en, c1, c2, fg] = L ? L.slice(1) : [n.replace(/のピザ|ピザ/, ''), kindOf(it) === 'kale' ? '#e5eee2' : '#f2eadc', kindOf(it) === 'kale' ? '#d2e0cd' : '#e6d9c2', kindOf(it) === 'kale' ? '#3f6448' : '#6e5634'];
+  return `<div class="lbl" style="background:linear-gradient(150deg,${c1},${c2});color:${fg};">
+    <span class="lbl-en">${esc(en)}</span>${type ? `<span class="lbl-t">${type}</span>` : ''}</div>`;
+}
 function updateCartBar() {
   const bar = $('cartbar'); if (!bar) return;
   const picked = Object.values(cart).reduce((a,b) => a+b, 0);
@@ -538,15 +579,15 @@ async function submitOrder() {
   for (const seller of ['sava','kale']) {
     const ls = lines.filter(l => l.seller === seller); if (!ls.length) continue;
     const o = { seller, surname: F.surname.trim(), fac: F.fac, ...(user ? { userName: user.name } : {}), lines: ls, total: ls.reduce((s,l) => s + l.price*l.qty, 0),
-      pickup: F.pickup, when: F.when, date: F.when === 'date' ? F.date : '', whenText, pay: 'cash', paid: false, handed: false, createdAt: new Date().toISOString() };
+      pickup: F.pickup, when: F.when, date: F.when === 'date' ? F.date : '', whenText, memo: (F.memo||'').trim().slice(0,200), pay: 'cash', paid: false, handed: false, createdAt: new Date().toISOString() };
     await dbRef('shop/orders').push(o);
     res.push(o);
     // 申し込みが来たことを知らせる（名前は流さない）
-    notifySlack(`${seller === 'kale' ? '🥬 ケールの野菜' : '🍕 サヴァ'}に申し込みがありました！（${ls.map(l => `${l.name}×${l.qty}`).join('、')}）\n👉 ${appUrl()}#${seller}`, 'shuro');   // 申し込みの通知は #b5-03-就労_連絡勤怠（ケール・サヴァ共通）
+    notifySlack(`${seller === 'kale' ? '🥬 ケールの野菜' : '🍕 サヴァ'}に申し込みがありました！（${ls.map(l => `${l.name}×${l.qty}`).join('、')}）${F.memo && F.memo.trim() ? '　💬ご要望あり' : ''}\n👉 ${appUrl()}#${seller}`, 'shuro');   // 申し込みの通知は #b5-03-就労_連絡勤怠（ケール・サヴァ共通）
   }
   if (lines.some(l => l.kind === 'outlet')) checkSoldOut('outlet');
   if (lines.some(l => l.kind === 'kale')) checkSoldOut('kale');
-  done = res; cart = {}; F = { ...F, pickup: '', when: '', date: '' };
+  done = res; cart = {}; F = { ...F, pickup: '', when: '', date: '', memo: '' };
   confetti(['✨','🍕','🥬','🤍']);
   renderBuy(); updateCartBar(); scrollTo(0, 0);
 }
@@ -559,27 +600,42 @@ function renderMine() {
     : mine.length ? mine.map(([,o]) => `<div class="mine"><span class="st ${o.cancelled ? 'cx' : o.handed ? 'done' : 'wait'}">${o.cancelled ? '取り消し' : o.handed ? '受け取り済み' : '準備中'}</span>
         <b>${o.seller === 'kale' ? '🥬 ケール' : '🍕 サヴァ'}</b>　<span style="color:var(--muted);font-size:12px;">${fmtT(o.createdAt)}</span>
         <div style="margin-top:4px;">${(o.lines||[]).map(l => `${esc(l.name)}×${l.qty}`).join('、')}</div>
-        <div style="font-size:13px;color:var(--muted);">${yen(o.total)}・${esc(PICKUP[o.pickup]||'')}・${esc(o.whenText||'')}${o.paid ? '・お支払い済み' : ''}</div></div>`).join('')
+        <div style="font-size:13px;color:var(--muted);">${yen(o.total)}・${esc(PICKUP[o.pickup]||'')}・${esc(o.whenText||'')}${o.paid ? '・お支払い済み' : ''}${o.memo ? `<br>💬 ${esc(o.memo)}` : ''}</div></div>`).join('')
     : '<div class="empty"><span class="big">🛍</span>まだ申し込みはありません</div>');
 }
 
+// 表はふだん「まだ」のものだけ。渡した＋お金の両方が済んだもの・取り消しは「済んだもの」へ（記録は消さない）
+let showDone = false;
+const isDone = o => o.cancelled || (o.handed && o.paid);
+const ym = iso => (iso || '').slice(0, 7);
+function ordersBlock(os) {
+  const open = os.filter(([,o]) => !isDone(o)), done = os.filter(([,o]) => isDone(o));
+  const months = [...new Set(done.map(([,o]) => ym(o.createdAt)))].sort().reverse();
+  return orderSum(os) + ordersTable(open, 'いま対応中の申し込みはありません🎉') +
+    (done.length ? `<div style="margin-top:14px;"><button class="btn btn-s" onclick="showDone=!showDone;render()">${showDone ? '▲ 済んだものを閉じる' : `▼ 済んだものを見る（${done.length}件）`}</button></div>` +
+      (showDone ? months.map(m => {
+        const l = done.filter(([,o]) => ym(o.createdAt) === m), sales = l.filter(([,o]) => !o.cancelled).reduce((s,[,o]) => s + (o.total||0), 0);
+        return `<h3 style="margin:18px 0 6px;font-size:14px;">${m.replace('-', '年')}月　<span style="font-weight:500;color:var(--muted);font-size:12px;">${l.length}件・売上 ${yen(sales)}</span></h3>` + ordersTable(l, '');
+      }).join('') : '') : '');
+}
 // ════════ 申し込みの表（サヴァ・ケール共通） ════════
-function ordersTable(list) {
+function ordersTable(list, empty = '申し込みはまだありません') {
   return `<div class="scroll"><table class="tbl"><thead><tr><th>日時</th><th>名前</th><th>内容</th><th>合計</th><th>受け取り・いつ</th><th>渡した</th><th>お金</th><th></th></tr></thead><tbody>${list.map(([id,o]) => `<tr class="${o.cancelled ? 'cx' : ''}">
     <td style="white-space:nowrap;">${fmtT(o.createdAt)}</td>
     <td style="white-space:nowrap;font-weight:700;">${esc(o.surname)}<div style="font-size:11px;color:var(--muted);font-weight:500;">${esc(o.fac)}</div></td>
     <td>${(o.lines||[]).map(l => `${l.made ? '🍕' : l.kind === 'kale' ? '🥬' : '🏷'} ${esc(l.name)}×${l.qty}${l.made ? ' <span class="it-st made">要用意</span>' : ''}`).join('<br>')}</td>
     <td style="white-space:nowrap;font-weight:900;">${yen(o.total)}</td>
-    <td style="white-space:nowrap;">${esc(PICKUP[o.pickup]||'')}<div style="font-size:11px;color:var(--muted);">${esc(o.whenText||'')}</div></td>
+    <td style="white-space:nowrap;">${esc(PICKUP[o.pickup]||'')}<div style="font-size:11px;color:var(--muted);">${esc(o.whenText||'')}</div>${o.memo ? `<div style="font-size:11px;color:var(--ink);margin-top:2px;">💬 ${esc(o.memo)}</div>` : ''}</td>
     <td><input type="checkbox" ${o.handed ? 'checked' : ''} ${o.cancelled ? 'disabled' : ''} onchange="mark('${id}','handed',this.checked)"></td>
     <td><input type="checkbox" ${o.paid ? 'checked' : ''} ${o.cancelled ? 'disabled' : ''} onchange="mark('${id}','paid',this.checked)"></td>
-    <td>${o.cancelled ? '<span style="font-size:11px;">取り消し済み</span>' : `<button class="btn btn-s" onclick="cancelOrder('${id}')">取り消す</button>`}</td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">申し込みはまだありません</td></tr>'}</tbody></table></div>`;
+    <td>${o.cancelled ? '<span style="font-size:11px;">取り消し済み</span>' : `<button class="btn btn-s" onclick="cancelOrder('${id}')">取り消す</button>`}</td></tr>`).join('') || `<tr><td colspan="8" style="color:var(--muted);">${empty}</td></tr>`}</tbody></table></div>`;
 }
 function orderSum(list) {
   const live = list.filter(([,o]) => !o.cancelled);
   const unpaid = live.filter(([,o]) => !o.paid).reduce((s,[,o]) => s + (o.total||0), 0);
   const notHanded = live.filter(([,o]) => !o.handed).length;
-  return `<div class="sum"><div>申し込み <b>${live.length}</b>件</div><div>まだ渡していない <b>${notHanded}</b>件</div><div>売上 <b>${yen(live.reduce((s,[,o]) => s + (o.total||0), 0))}</b></div><div style="color:var(--tomato-d);">まだのお金 <b>${yen(unpaid)}</b></div></div>`;
+  const month = live.filter(([,o]) => ym(o.createdAt) === new Date().toISOString().slice(0,7));
+  return `<div class="sum"><div>今月の申し込み <b>${month.length}</b>件</div><div>まだ渡していない <b>${notHanded}</b>件</div><div>今月の売上 <b>${yen(month.reduce((s,[,o]) => s + (o.total||0), 0))}</b></div><div style="color:var(--accent-d);">まだのお金 <b>${yen(unpaid)}</b></div></div>`;
 }
 function mark(id, k, v) { dbRef(`shop/orders/${id}/${k}`).set(!!v); }
 async function cancelOrder(id) {
@@ -616,12 +672,12 @@ function renderSava() {
       : `<button class="btn btn-s" onclick="preEdit='${kind}';renderSava()">✏️ 候補を編集（足す・消す）</button>`}</div>`;
   $('sava').innerHTML = `
   <div class="box">
-    <div class="ahead"><span class="tag" style="background:var(--sky);">🧾 申し込み</span><h2 style="margin:0;">社割・アウトレット</h2></div>
-    ${orderSum(os)}${ordersTable(os)}
+    <div class="ahead"><span class="tag" style="background:#6f8fa8;">🧾 申し込み</span><h2 style="margin:0;">社割・アウトレット</h2></div>
+    ${ordersBlock(os)}
   </div>
 
   <div class="box">
-    <div class="ahead"><span class="tag" style="background:var(--mustard);">🍕 社割</span><h2 style="margin:0;">いつでも受付中</h2></div>
+    <div class="ahead"><span class="tag" style="background:#d9a441;">🍕 社割</span><h2 style="margin:0;">いつでも受付中</h2></div>
     <div class="guide">👉 <span>ここに並べた商品は<b>いつでも</b>みんなの画面に出ます。在庫はなく、<b>注文を受けてから用意</b>します。値段を0にすると出なくなります。</span></div>
     ${chipsFor('shawari')}
     ${editFor('shawari')}
@@ -634,9 +690,9 @@ function renderSava() {
   </div>
 
   <div class="box">
-    <div class="ahead"><span class="tag" style="background:var(--pink);">🏷 アウトレット</span><h2 style="margin:0;">${open ? '販売中！' : S.status?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
+    <div class="ahead"><span class="tag" style="background:var(--accent);">🏷 アウトレット</span><h2 style="margin:0;">${open ? '販売中！' : S.status?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
       <span class="r">${open ? `<button class="btn btn-s" onclick="closeOutlet()">販売を終える</button><button class="btn btn-s btn-y" onclick="publishOutlet(true)">📣 もう一度お知らせ</button>`
-        : `<button class="btn btn-s" style="background:var(--tomato);color:#fff;" onclick="publishOutlet()" ${ready ? '' : 'disabled'}>📣 公開してSlackでお知らせ</button>`}</span></div>
+        : `<button class="btn btn-s" style="background:var(--accent);color:#fff;" onclick="publishOutlet()" ${ready ? '' : 'disabled'}>📣 公開してSlackでお知らせ</button>`}</span></div>
     <div class="guide">👉 <span>${!outlet.length ? '<b>1</b> の候補から、売る商品を押してね' : !ready ? '<b>2</b> の表に、量・値段・在庫を入れてね' : !open ? '準備できたら、右上の<b>「公開してSlackでお知らせ」</b>を押してね' : '販売中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
     <div class="k-step"><span class="num">1</span>売る商品を選ぶ<small>押すと「2」の表に並ぶよ</small></div>
     ${chipsFor('outlet')}
@@ -690,19 +746,19 @@ function renderKale() {
   const os = orders().filter(([,o]) => o.seller === 'kale'), sold = soldMap(os);
   const ready = its.filter(([,it]) => it.price > 0 && it.stock > 0).length;
   $('kale').innerHTML = `
-  <div class="box" style="border-color:var(--leaf-d);">
+  <div class="box" style="border-color:var(--leaf);">
     <div class="ahead"><span class="tag" style="background:var(--leaf);color:#fff;">🥬 ケールの野菜</span><h2 style="margin:0;">${open ? '出品中！' : S.kaleStatus?.soldOutAt ? '🎉 完売しました' : 'いまは出していません'}</h2>
       <span class="r">${open ? `<button class="btn btn-s" onclick="closeKale()">出品を終える</button><button class="btn btn-s btn-y" onclick="publishKale(true)">📣 もう一度お知らせ</button>`
         : `<button class="btn btn-s btn-leaf" onclick="publishKale()" ${ready ? '' : 'disabled'}>🌱 みんなに出す（Slackでお知らせ）</button>`}</span></div>
     <div class="guide" style="background:#f1fae9;border-color:var(--leaf);">👉 <span>${!its.length ? '<b>1</b> に、とれた野菜を入れて「並べる」を押してね🥕' : !ready ? '<b>2</b> の表に、値段と数を入れてね' : !open ? '準備できたら、右上の<b>「みんなに出す」</b>を押してね。ザッソウにお知らせが流れるよ🌱' : '出品中！売り切れたら自動で終わって、ザッソウにお礼が流れるよ'}</span></div>
-    <div class="k-step"><span class="num" style="background:var(--leaf-d);">1</span>とれた野菜を入れる</div>
+    <div class="k-step"><span class="num" style="background:var(--leaf);">1</span>とれた野菜を入れる</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <input id="k-name" class="inp" style="flex:1;min-width:140px;" placeholder="野菜（例：じゃがいも）" onkeydown="if(event.key==='Enter')addKale()">
       <input id="k-unit" class="inp" style="width:150px;" placeholder="量（選ぶ・書く）" list="unit-list">
       <datalist id="unit-list">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
       <button class="btn btn-leaf" onclick="addKale()">＋ 並べる</button>
     </div>
-    <div class="k-step"><span class="num" style="background:var(--leaf-d);">2</span>値段と数を入れる<small>どちらも入った野菜だけ並ぶよ</small></div>
+    <div class="k-step"><span class="num" style="background:var(--leaf);">2</span>値段と数を入れる<small>どちらも入った野菜だけ並ぶよ</small></div>
     <div class="scroll"><table class="tbl"><thead><tr><th>野菜</th><th>量</th><th>値段</th><th>数（残り）</th><th>売れた数</th><th>売上</th><th></th></tr></thead><tbody>
       ${its.map(([id,it]) => `<tr><td style="font-weight:900;">${esc(it.name)}</td>
         <td>${pickSel(id,'unit',it.unit)}</td>
@@ -712,8 +768,8 @@ function renderKale() {
     </tbody></table></div>
   </div>
   <div class="box">
-    <div class="ahead"><span class="tag" style="background:var(--sky);">🧾 申し込み</span><h2 style="margin:0;">ケールの野菜</h2></div>
-    ${orderSum(os)}${ordersTable(os)}
+    <div class="ahead"><span class="tag" style="background:#6f8fa8;">🧾 申し込み</span><h2 style="margin:0;">ケールの野菜</h2></div>
+    ${ordersBlock(os)}
     <div class="fine" style="text-align:left;">💴 お支払いは現金で、ケールと買う人が直接やりとりします</div>
   </div>`;
 }
