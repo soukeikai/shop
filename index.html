@@ -260,6 +260,7 @@ const FB_AUTH_DOMAIN = 'bento-order-2f1f9.firebaseapp.com';
 // 画面を出し分ける所属（Googleアカウント一覧の「所属」と同じ書き方にする）
 const SAVA_DEPTS = ['サヴァ'];
 const KALE_DEPTS = ['ケール'];
+// 名簿の「権限」が「管理者」の人は、どの管理画面も使える（法人共通の決まり：ポータル掲載手順.md）
 const FACS = ['ケール','サヴァ','ラヴィ','ボヤージュ','ボヌール','グループホーム','カマラド','総務経理'];
 const KINDS = {
   kale:    { icon: '🥬', label: 'ケールの野菜',     seller: 'ケール', note: 'ケールの畑から、とれたて！なくなり次第おしまい' },
@@ -346,8 +347,9 @@ function start() {
 function boot() {
   const dept = user?.dept || '';
   const test = !user && isLocal;
-  const canSava = test || SAVA_DEPTS.includes(dept);
-  const canKale = test || KALE_DEPTS.includes(dept);
+  const admin = !!(user && (user.admin || user.role === '管理者'));
+  const canSava = test || admin || SAVA_DEPTS.includes(dept);
+  const canKale = test || admin || KALE_DEPTS.includes(dept);
   document.querySelector('.tab[data-v=sava]').style.display = canSava ? '' : 'none';
   document.querySelector('.tab[data-v=kale]').style.display = canKale ? '' : 'none';
   $('me').style.display = '';
